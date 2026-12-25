@@ -1,0 +1,87 @@
+# Buildwise construction estimator
+
+Buildwise is a review-first quantity and cost estimate workflow for architectural plans. It supports project setup, bounded plan upload validation, traceable takeoff review, documented price selection or CSV import, transparent charges, immutable revisions, and CSV/PDF exports.
+
+> Estimates require appropriate professional review. Buildwise does not certify structural safety, code compliance, tender accuracy, or guaranteed final construction cost.
+
+## Current status
+
+This repository starts as a Vite/React modular frontend with an explicit offline demo mode. It is useful for a new user to complete the labeled sample workflow without paid credentials. The browser adapter validates files and the provider adapter (`src/domain/extractionAdapter.ts`) defines a bounded HTTPS server contract, but no extraction provider credentials or production API are configured here. Arbitrary uploaded plans therefore do **not** receive fabricated quantities. They remain validated uploads until a server adapter is connected.
+
+Projects and revisions are stored in `localStorage` in this demo. This is not a multi-user security boundary. Before deployment, replace `src/domain/storage.ts` with an authenticated server repository and private object storage.
+
+## Requirements and setup
+
+- Node.js 18 or newer
+- npm 9 or newer
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local Vite URL. Select **Try sample workflow** for a deterministic two-page fixture with page references and a demonstration price. Or create a project, select a country, and upload a PDF, PNG, or JPEG plan. Maximum upload size is 25 MB per file. CAD and BIM are intentionally not supported.
+
+## Commands
+
+```sh
+npm run lint       # TypeScript validation
+npm run typecheck  # TypeScript validation
+npm test           # deterministic domain tests
+npm run build      # production build
+npm run validate   # typecheck, tests, and build
+npm run preview    # serve the production build locally
+```
+
+The repository does not contain a `package-lock.json` until `npm install` is run in the target environment. Do not commit credentials. `.env.example` lists safe, non-secret browser settings and server-side provider placeholders.
+
+## Price import
+
+Download `public/sample-prices.csv` from the price review step. Required fields preserve description, specification, grade, purchase unit, country, region, currency, rate, source reference, effective date, tax/delivery inclusion, verification status, minimum order, and pack size. The importer rejects unsupported units/currencies, negative rates, bad dates, incomplete headers, and invalid order values with row-level errors. Imported values and provenance are stored as entered. They are not independently verified.
+
+The included Ghana / Greater Accra records are synthetic demonstration data. Ghana coverage is limited to that demonstration dataset. Nigeria, Kenya, South Africa, and other countries have user-imported prices only. No worldwide supplier or live market coverage is claimed.
+
+## Calculation rules
+
+1. A quantity is checked for non-negative finite input.
+2. Waste is applied once: `net quantity × (1 + waste percent / 100)`.
+3. Pack-based purchases round that required quantity up to a whole pack.
+4. Material cost is `rounded purchase quantity × unit rate`.
+5. Labor and equipment use their explicit line rates.
+6. Delivery uses the configured base of materials + labor + equipment.
+7. Tax uses the selected visible base.
+8. Overhead and contingency use their selected visible bases.
+9. All monetary values use integer cents internally and round to two decimals.
+
+Missing quantities, prices, and unresolved review items make an estimate incomplete. They never silently become verified zero-cost items. Currency conversion is not performed silently; an exchange-rate source and date belong in a server price adapter before conversion is enabled.
+
+## Architecture
+
+- `src/App.tsx`: accessible six-step workflow and editable review UI.
+- `src/domain/types.ts`: explicit project, drawing, quantity, price, charge, and immutable revision model.
+- `src/domain/calculations.ts` and `money.ts`: deterministic quantity, waste, pack rounding, percentage bases, and minor-unit arithmetic.
+- `src/domain/uploads.ts`: type/size validation and clearly labeled offline sample boundary.
+- `src/domain/extractionAdapter.ts`: HTTPS server provider contract, timeout, failure handling, and structured-output validation.
+- `src/domain/parsing.ts`: price CSV schema and row-level validation.
+- `src/domain/exports.ts`: revision-snapshot CSV and PDF reports.
+- `src/domain/storage.ts`: demo persistence adapter. Replace for authenticated deployment.
+- `src/domain/fixtures.ts`: deterministic sample drawing, quantity, and demonstration price.
+- `src/styles.css`: responsive layout, keyboard-visible focus, labeled controls, and review states.
+
+A server deployment should add authentication, project authorization on every project/document/revision route, private upload storage, malware scanning, server-side PDF/image/page limits, queued extraction with idempotency keys, structured logs without raw drawings, retention/deletion jobs, database migrations, backups, and a health endpoint. Those deployment services are intentionally not implied by this offline frontend.
+
+## Data retention and deployment notes
+
+The demo retains data in the browser until local storage is cleared. Production policy should make active project-file retention configurable, delete derived files with the project, and retain immutable estimate revisions only for the documented business period. Back up the database and object storage together, test restore regularly, and encrypt private uploads at rest and in transit.
+
+## Troubleshooting
+
+- **Extraction is unavailable:** use the offline sample, or configure the HTTPS server provider represented by `extractOnServer`. The UI must continue to label output as unavailable rather than inventing quantities.
+- **A plan is rejected:** only PDF, PNG, and JPEG files up to 25 MB are accepted. Check that the file is non-empty and has the correct content type.
+- **A price is missing:** select a price with a compatible purchase unit or import a complete CSV row. Different grades and specifications are intentionally not merged.
+- **A revision cannot be saved:** resolve missing quantities/prices and review flags shown in the calculation card.
+- **PDF differs from a screen preview:** export only after saving. CSV and PDF are generated from the immutable saved revision snapshot, not from changed current inputs.
+
+## Pull request checklist
+
+The feature branch is `codex/construction-estimator`. A remote repository and GitHub credentials were not available in this workspace, so no push or pull request link can be created from here. Before opening one, run `npm run validate`, review the demo-storage limitation, configure the server adapter, and add integration/E2E coverage against the chosen authenticated backend.
