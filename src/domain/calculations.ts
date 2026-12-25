@@ -33,7 +33,7 @@ export function calculateTotals(quantities: QuantityLine[], settings: EstimateSe
     const errors = [] as string[];
     if (validateQuantity(line.quantity, line.description)) errors.push(`${line.description}: quantity`);
     if (!line.price) errors.push(`${line.description}: required price`);
-    if (line.reviewStatus === 'unresolved') errors.push(`${line.description}: unresolved review`);
+    if (line.reviewStatus !== 'reviewed') errors.push(`${line.description}: review required`);
     return errors;
   }));
   const materials = roundMoney(quantities.reduce((sum, line) => sum + lineMaterialCost(line), 0));
