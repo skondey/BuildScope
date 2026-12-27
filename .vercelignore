@@ -1,0 +1,10 @@
+# Files the Vercel CLI must not upload. Vercel builds from source and reads its own environment variables.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+coverage
+*.local
+*.tsbuildinfo
+.git

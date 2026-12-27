@@ -21,6 +21,9 @@ export interface AuthApi {
   startDemo?: () => void;
 }
 
+/** Development only: show the real provider error so setup problems are diagnosable. Never logs credentials. */
+const report = (where: string, error: { name?: string; status?: number; code?: string; message?: string } | null) => { if (error && import.meta.env.DEV) console.error(`[auth:${where}]`, error.name, error.status, error.code, error.message); return error; };
+
 const toUser = (session: Session): SessionUser => ({
   id: session.user.id,
   email: session.user.email ?? '',
@@ -68,16 +71,17 @@ export function createSupabaseAuth(): { api: AuthApi; subscribe: (listener: (sta
   const api: AuthApi = {
     async signIn(email, password) {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      return error ? mapAuthError(error) : { ok: true };
+      return report('signIn', error) ? mapAuthError(error) : { ok: true };
     },
     async signUp(name, email, password) {
       const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: redirect, data: { full_name: cleanName(name) } } });
       // With email confirmation on, an already-registered address returns success. We never reveal it.
-      return error ? mapAuthError(error) : { ok: true };
+      return report('signUp', error) ? mapAuthError(error) : { ok: true };
     },
     async resetPassword(email) {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: redirect });
       // Only transport/rate-limit problems are reported. Unknown addresses look identical to known ones.
+      report('resetPassword', error);
       if (error) { const mapped = mapAuthError(error); return mapped.rateLimited || /connection/.test(mapped.message) ? mapped : { ok: true }; }
       return { ok: true };
     },

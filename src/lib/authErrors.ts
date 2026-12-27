@@ -1,5 +1,5 @@
 // Maps provider errors to messages that are useful but never reveal whether an account exists.
-export interface AuthFailure { ok: false; message: string; needsVerification?: boolean; rateLimited?: boolean }
+export interface AuthFailure { ok: false; message: string; needsVerification?: boolean; rateLimited?: boolean; serverError?: boolean }
 export type AuthResult = { ok: true } | AuthFailure;
 
 interface ErrorLike { code?: string; status?: number; name?: string; message?: string }
@@ -15,6 +15,9 @@ export function mapAuthError(error: ErrorLike | null | undefined): AuthFailure {
   if (code === 'same_password') return { ok: false, message: 'Choose a password different from your current one.' };
   if (code === 'session_expired' || code === 'refresh_token_not_found' || code === 'session_not_found' || status === 401) return { ok: false, message: 'Your session has expired. Log in again.' };
   if (code === 'otp_expired' || code === 'flow_state_expired' || code === 'flow_state_not_found') return { ok: false, message: 'This link has expired or was already used. Request a new one.' };
+  // The server answered with an error (for example the email service timed out). That is not a connection problem.
+  if (status >= 500 && status !== 502 && status !== 503 && status !== 504) return { ok: false, serverError: true, message: 'The service had a problem completing that. Wait a minute and try again. If it keeps happening, the email delivery settings may need attention.' };
+  if (status === 504 || status === 502 || status === 503) return { ok: false, serverError: true, message: 'The service did not respond in time. If you just changed the email (SMTP) settings, check the host, port and password, then try again.' };
   if (status === 0 || /fetch|network/i.test(`${error?.name ?? ''} ${error?.message ?? ''}`)) return { ok: false, message: 'Cannot reach the server. Check your connection and try again.' };
   return { ok: false, message: 'We could not complete that request. Try again in a moment.' };
 }

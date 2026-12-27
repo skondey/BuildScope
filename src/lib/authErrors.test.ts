@@ -17,6 +17,14 @@ describe('mapAuthError', () => {
     expect(mapAuthError({ code: 'otp_expired' }).message).toMatch(/expired or was already used/);
     expect(mapAuthError({ name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' }).message).toMatch(/connection/);
   });
+  it('does not call a server-side failure a connection problem', () => {
+    const timeout = mapAuthError({ name: 'AuthRetryableFetchError', status: 504, message: 'gateway timeout' });
+    expect(timeout.serverError).toBe(true);
+    expect(timeout.message).not.toMatch(/connection/i);
+    expect(timeout.message).toMatch(/SMTP|email/i);
+    expect(mapAuthError({ name: 'AuthApiError', status: 500, code: 'unexpected_failure' }).serverError).toBe(true);
+    expect(mapAuthError({ name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' }).message).toMatch(/connection/i);
+  });
   it('never echoes raw provider text', () => {
     expect(mapAuthError({ code: 'unexpected', status: 500, message: 'SELECT secret FROM users' }).message).not.toMatch(/SELECT/);
   });

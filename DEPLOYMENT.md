@@ -61,6 +61,27 @@ Other hosts (Netlify, Cloudflare Pages, nginx) need the same response headers fr
 
 Check headers locally before deploying: `npm run build` then `node scripts/preview-secure.mjs dist`.
 
+### 5a. Deploy on Vercel from your computer (no GitHub, no domain needed)
+
+Vercel gives every project a free `https://<name>.vercel.app` address with HTTPS.
+
+```powershell
+cd G:\PROJECTS\BuildScope
+npx vercel login
+npx vercel link
+npx vercel env add VITE_SUPABASE_URL production
+npx vercel env add VITE_SUPABASE_ANON_KEY production
+npx vercel --prod
+```
+
+- `vercel link`: accept the defaults, create a new project (suggested name `buildscope`). Vercel detects Vite and `vercel.json` supplies the headers and routing.
+- `vercel env add`: paste the same public values you use in `.env.local` when prompted. Vercel builds the app itself, so the values must exist in Vercel, not only on your computer.
+- The last command prints your live address. Use it in the next step.
+
+Then in Supabase > Authentication > URL Configuration set **Site URL** to that `https://<name>.vercel.app` address and add it to **Redirect URLs**. Keep `http://localhost:5173` in the list while you develop. Without this, confirmation and reset links go to the wrong place.
+
+Later, connect the GitHub repository in the Vercel dashboard (Project > Settings > Git) so every push deploys automatically.
+
 ## 5b. Deploy on Hostinger instead
 
 Works on Hostinger web hosting (Premium, Business, Cloud) because the app is static files. Hostinger does not read `vercel.json`, so the build includes `public/.htaccess`, which does the HTTPS redirect, the single-page-app routing and the same security headers.
