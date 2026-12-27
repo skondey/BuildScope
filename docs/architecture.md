@@ -2,7 +2,7 @@
 
 ## Boundary
 
-The application is currently a browser-deployed modular monolith for an offline sample workflow. The domain layer is pure TypeScript and can be moved behind an API without changing calculation behavior. `storage.ts` is an adapter, not an authorization implementation.
+The application is a browser-deployed modular monolith backed by Supabase for identity, data and private files. The domain layer is pure TypeScript and can be moved behind an API without changing calculation behavior. `src/lib/repository.ts` is the persistence boundary; authorization is enforced by the database, not by the client.
 
 ## Extraction
 
@@ -37,4 +37,4 @@ The UI exposes scope groups for site preparation, substructure, structure, walls
 
 ## Security and retention gap
 
-The current demo uses browser local storage and has no user identity or server authorization. It must not be used for multi-user confidential projects. The production replacement needs authenticated project ownership checks on every read/write/export/download, private object storage, safe storage keys, configurable deletion, database migrations, and a paired database/object-storage backup and restore plan.
+Authentication is Supabase Auth (email and password, PKCE, email confirmation). Authorization is Row Level Security in Postgres and on the private `drawings` bucket: every row carries `owner_id = auth.uid()` and policies allow only the owner. The browser holds only the public key. Estimate revisions allow insert and select only and a trigger rejects updates, so saved snapshots are immutable. Projects carry a `version` column for optimistic concurrency. `src/db/rls.test.ts` runs the real migration in Postgres and checks cross-user isolation. Still open: account deletion (needs a server function), extraction service authentication, malware scanning of uploads, and a paired database and storage backup and restore test. See DEPLOYMENT.md.

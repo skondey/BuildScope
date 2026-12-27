@@ -1,19 +1,19 @@
-# Buildwise construction estimator
+# BuildScope construction estimator
 
-Buildwise is a review-first quantity and cost estimate workflow for architectural plans. It supports project setup, bounded plan upload validation, traceable takeoff review, documented price selection or CSV import, transparent charges, immutable revisions, and CSV/PDF exports.
+BuildScope is a review-first quantity and cost estimate workflow for architectural plans. It supports project setup, bounded plan upload validation, traceable takeoff review, documented price selection or CSV import, transparent charges, immutable revisions, and CSV/PDF exports.
 
-> Estimates require appropriate professional review. Buildwise does not certify structural safety, code compliance, tender accuracy, or guaranteed final construction cost.
+> Estimates require appropriate professional review. BuildScope does not certify structural safety, code compliance, tender accuracy, or guaranteed final construction cost.
 
 ## Current status
 
 This repository starts as a Vite/React modular frontend with an explicit offline demo mode. It is useful for a new user to complete the labeled sample workflow without paid credentials. The browser adapter validates files and the provider adapter (`src/domain/extractionAdapter.ts`) defines a bounded HTTPS server contract, but no extraction provider credentials or production API are configured here. Arbitrary uploaded plans therefore do **not** receive fabricated quantities. They remain validated uploads until a server adapter is connected.
 
-Projects and revisions are stored in `localStorage` in this demo. This is not a multi-user security boundary. Before deployment, replace `src/domain/storage.ts` with an authenticated server repository and private object storage.
+Accounts, projects, price lists, drawings and revisions are stored in Supabase (Auth, Postgres with Row Level Security, and a private storage bucket). See **[DEPLOYMENT.md](DEPLOYMENT.md)** for setup, the security checklist and known limits. Without Supabase configured the app shows a configuration error and nothing else. `VITE_APP_MODE=demo` enables a simulated sign-in with in-memory data for local development only.
 
 ## Requirements and setup
 
-- Node.js 18 or newer
-- npm 9 or newer
+- Node.js 20 or newer
+- npm 10 or newer
 
 ```sh
 npm install
@@ -29,7 +29,7 @@ npm run lint       # TypeScript validation
 npm run typecheck  # TypeScript validation
 npm test           # deterministic domain tests
 npm run build      # production build
-npm run validate   # typecheck, tests, and build
+npm run validate   # typecheck, tests, build, and scan the bundle for secret keys
 npm run preview    # serve the production build locally
 ```
 
@@ -64,7 +64,9 @@ Missing quantities, prices, and unresolved review items make an estimate incompl
 - `src/domain/extractionAdapter.ts`: HTTPS server provider contract, timeout, failure handling, and structured-output validation.
 - `src/domain/parsing.ts`: price CSV schema and row-level validation.
 - `src/domain/exports.ts`: revision-snapshot CSV and PDF reports.
-- `src/domain/storage.ts`: demo persistence adapter. Replace for authenticated deployment.
+- `src/lib/`: Supabase auth, repository (projects, revisions, prices, drawings), autosave, and environment validation.
+- `supabase/migrations/`: database schema, Row Level Security policies and the private storage bucket. Tested in `src/db/rls.test.ts`.
+- `vercel.json`: security headers (strict CSP, HSTS) and single-page-app routing.
 - `src/domain/fixtures.ts`: deterministic sample drawing, quantity, and demonstration price.
 - `src/styles.css`: responsive layout, keyboard-visible focus, labeled controls, and review states.
 
@@ -72,7 +74,7 @@ A server deployment should add authentication, project authorization on every pr
 
 ## Data retention and deployment notes
 
-The demo retains data in the browser until local storage is cleared. Production policy should make active project-file retention configurable, delete derived files with the project, and retain immutable estimate revisions only for the documented business period. Back up the database and object storage together, test restore regularly, and encrypt private uploads at rest and in transit.
+Project data lives in your Supabase project. Production policy should make active project-file retention configurable, delete derived files with the project, and retain immutable estimate revisions only for the documented business period. Back up the database and object storage together, test restore regularly, and encrypt private uploads at rest and in transit.
 
 ## Troubleshooting
 
@@ -85,3 +87,4 @@ The demo retains data in the browser until local storage is cleared. Production 
 ## Pull request checklist
 
 The feature branch is `codex/construction-estimator`. A remote repository and GitHub credentials were not available in this workspace, so no push or pull request link can be created from here. Before opening one, run `npm run validate`, review the demo-storage limitation, configure the server adapter, and add integration/E2E coverage against the chosen authenticated backend.
+
