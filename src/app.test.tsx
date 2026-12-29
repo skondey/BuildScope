@@ -67,6 +67,59 @@ describe('signed-in journey (development demo mode)', () => {
     expect(screen.queryByText(/cannot reach the server/i)).toBeNull();
   });
 
+  it('goes from questions to a priced estimate, and remembers prices for the next project', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true); // jsdom has no dialogs; the app asks before leaving unsaved work
+    const user = userEvent.setup();
+    await mountApp();
+    await user.click(await screen.findByRole('button', { name: 'Explore demo workspace' }));
+    await user.click(await screen.findByRole('button', { name: 'New project' }));
+
+    // Step 1: pick any country. Ghana suggests cedi and block walls.
+    await user.type(await screen.findByLabelText(/Project name/), 'Accra family house');
+    await user.selectOptions(screen.getByLabelText(/Where will you build/), 'GH');
+    expect((screen.getByLabelText(/Currency for prices/) as HTMLSelectElement).value).toBe('GHS');
+    expect(within(screen.getByLabelText(/Where will you build/)).getAllByRole('option').length).toBeGreaterThan(230);
+    await user.click(screen.getByRole('button', { name: /Continue/ }));
+
+    // Step 2: the plan is optional.
+    await screen.findByRole('heading', { name: /Do you have an architectural plan/ });
+    await user.click(screen.getByRole('button', { name: "I don't have a plan" }));
+
+    // Step 3: plain questions with defaults.
+    await screen.findByRole('heading', { name: /A few quick questions/ });
+    expect((screen.getByRole('radio', { name: /Concrete blocks/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: /Metal sheets/ }) as HTMLInputElement).checked).toBe(true);
+    await user.type(screen.getByLabelText(/How big is it in total/), '120');
+    await user.click(screen.getByRole('button', { name: /Show my materials list/ }));
+
+    // Step 4: a long list of named materials.
+    await screen.findByRole('heading', { name: 'Your materials list' });
+    for (const name of ['Cement', 'Sand', 'Blocks', 'Reinforcement steel bars', 'Roofing sheets', 'Light bulbs', 'Windows', 'Nails']) expect(screen.getAllByText(name, { exact: false }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/items still to confirm/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'I have checked the list' }));
+    expect(screen.getByText(/items confirmed/)).toBeTruthy();
+
+    // Step 5: no price means no total, never a free item.
+    await user.click(screen.getByRole('button', { name: /Continue/ }));
+    await screen.findByRole('heading', { name: /Prices for Ghana/ });
+    expect(screen.getByText(/items have no price yet/)).toBeTruthy();
+    const cementPrice = screen.getByLabelText(/Price of one bag of Cement in GHS/);
+    await user.type(cementPrice, '95');
+    expect((cementPrice as HTMLInputElement).value).toBe('95');
+    expect(screen.getByText(/Provisional|Incomplete/)).toBeTruthy();
+    await user.click(screen.getAllByRole('button', { name: /^My projects$/ })[0]);
+
+    // A second project in Ghana starts with the remembered cement price.
+    await user.click(await screen.findByRole('button', { name: 'New project' }));
+    await user.type(await screen.findByLabelText(/Project name/), 'Second house');
+    await user.selectOptions(screen.getByLabelText(/Where will you build/), 'GH');
+    await user.click(screen.getByRole('button', { name: /Continue/ }));
+    await user.click(await screen.findByRole('button', { name: "I don't have a plan" }));
+    await user.click(await screen.findByRole('button', { name: /Show my materials list/ }));
+    await screen.findByRole('heading', { name: 'Your materials list' });
+    expect(screen.getByText(/filled in from what you saved before/)).toBeTruthy();
+  }, 30000);
+
   it('creates, autosaves, reopens and deletes a project, then signs out', async () => {
     const user = userEvent.setup();
     await mountApp();

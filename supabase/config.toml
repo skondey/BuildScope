@@ -1,0 +1,9 @@
+# Minimal Supabase CLI configuration. The hosted project is selected with `supabase link`.
+project_id = "buildscope"
+
+# Both functions require a valid signed-in user's token (they also verify the user themselves).
+[functions.search-prices]
+verify_jwt = true
+
+[functions.read-plan]
+verify_jwt = true

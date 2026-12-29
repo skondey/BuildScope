@@ -12,5 +12,20 @@ describe('quantity and estimate calculations', () => {
   it('deducts openings but never below zero', () => expect(openingDeduction(100, [12, 8])).toBe(80));
   it('keeps decimal money deterministic', () => expect(addMoney(0.1, 0.2)).toBe(0.3));
   it('marks missing prices incomplete instead of zero verified cost', () => { const result = calculateTotals([line()], settings, 0); expect(result.complete).toBe(false); expect(result.missing).toContain('Synthetic item: required price'); expect(result.materials).toBe(0); });
+  const flat = { ...settings, charges: { ...settings.charges, taxPercent: 0, overheadPercent: 0, contingencyPercent: 0 } };
+  it('leaves excluded items out of the total and out of the missing list', () => {
+    const removed = { ...line(), id: 'y', description: 'Removed item', excluded: true };
+    const result = calculateTotals([line(25), removed], flat, 0);
+    expect(result.total).toBe(275);
+    expect(result.complete).toBe(true);
+    expect(result.missing.join(' ')).not.toContain('Removed item');
+  });
+  it('adds a labour allowance as a percentage of materials', () => {
+    const withLabor = calculateTotals([line(25)], { ...flat, charges: { ...flat.charges, laborPercent: 40 } }, 0);
+    expect(withLabor.materials).toBe(275);
+    expect(withLabor.labor).toBe(110);
+    expect(withLabor.total).toBe(385);
+    expect(calculateTotals([line(25)], flat, 0).labor).toBe(0);
+  });
   it('adds furnishing exactly and recalculates percentage bases', () => { const result = calculateTotals([line(25)], { ...settings, charges: { ...settings.charges, taxPercent: 0, overheadPercent: 0, contingencyPercent: 0 } }, 500); expect(result.furnishing).toBe(500); expect(result.total).toBe(775); });
 });

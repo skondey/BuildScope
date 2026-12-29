@@ -7,9 +7,10 @@ import type { EstimateTotals, Project, QuantityLine } from '../domain/types';
 type Quality = 'empty' | 'incomplete' | 'provisional' | 'verified';
 
 export function estimateQuality(quantities: QuantityLine[], totals: EstimateTotals): Quality {
-  if (quantities.length === 0) return 'empty';
+  const active = quantities.filter((line) => !line.excluded);
+  if (active.length === 0) return 'empty';
   if (!totals.complete) return 'incomplete';
-  const provisional = quantities.some((line) => line.quantityOrigin === 'provisional-allowance' || line.price?.verificationStatus !== 'verified');
+  const provisional = active.some((line) => line.quantityOrigin === 'provisional-allowance' || line.price?.verificationStatus !== 'verified');
   return provisional ? 'provisional' : 'verified';
 }
 
@@ -18,8 +19,10 @@ const qualityClass: Record<Quality, string> = { empty: 'neutral', incomplete: 'e
 
 export function SummaryRail({ project, quantities, totals }: { project: Project; quantities: QuantityLine[]; totals: EstimateTotals }) {
   const quality = estimateQuality(quantities, totals);
-  const reviewed = quantities.filter((line) => line.reviewStatus === 'reviewed').length;
-  const rows: Array<[string, number]> = [['Materials', totals.materials], ['Labor', totals.labor], ['Equipment', totals.equipment], ['Delivery', totals.delivery], ['Taxes', totals.taxes], ['Overhead', totals.overhead], ['Contingency', totals.contingency]];
+  const active = quantities.filter((line) => !line.excluded);
+  const reviewed = active.filter((line) => line.reviewStatus === 'reviewed').length;
+  const priced = active.filter((line) => line.price).length;
+  const rows: Array<[string, number]> = [['Materials', totals.materials], ['Labour', totals.labor], ['Equipment', totals.equipment], ['Delivery', totals.delivery], ['Taxes', totals.taxes], ['Overhead', totals.overhead], ['Contingency', totals.contingency]];
   const money = (value: number) => formatMoney(value, project.currency);
   return (
     <aside className="summary-rail" aria-labelledby="summary-title">
@@ -28,19 +31,19 @@ export function SummaryRail({ project, quantities, totals }: { project: Project;
         <span className={`badge ${qualityClass[quality]}`}>{qualityText[quality]}</span>
       </div>
       {quality === 'empty' ? (
-        <p className="summary-empty"><Info size={16} aria-hidden="true" />No cost yet. Add drawings and confirm quantities to see a working total.</p>
+        <p className="summary-empty"><Info size={16} aria-hidden="true" />No total yet. Answer the questions and add prices to see your estimate grow here.</p>
       ) : (
         <>
           <div className="summary-total">
             <span>{quality === 'incomplete' ? 'Partial total' : 'Working total'} ({project.currency})</span>
-            <strong className="num">{money(totals.total)}</strong>
-            <small>{quality === 'incomplete' ? 'Not a final figure. Required items are missing.' : quality === 'provisional' ? 'Provisional. Some prices or quantities are not verified.' : 'Based on verified prices and reviewed quantities.'}</small>
+            <strong className="num">{priced === 0 ? 'No prices yet' : money(totals.total)}</strong>
+            <small>{quality === 'incomplete' ? (priced === 0 ? 'Enter prices to see a total.' : `${priced} of ${active.length} items priced. Items without a price are left out, so this is not the full cost.`) : quality === 'provisional' ? 'Planning estimate. Prices come from you, from shop pages, or from AI estimates. Check the marked ones locally.' : 'Based on verified prices and reviewed quantities.'}</small>
           </div>
           <dl className="summary-rows">
-            {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{money(value)}</dd></div>)}
+            {rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{value === 0 && label !== 'Materials' ? 'Not included' : money(value)}</dd></div>)}
             <div><dt>Furnishing</dt><dd className="num">{project.includeFurnishing ? money(totals.furnishing) : 'Excluded'}</dd></div>
           </dl>
-          <p className="summary-progress">{reviewed} of {quantities.length} quantity lines reviewed</p>
+          <p className="summary-progress">{reviewed} of {active.length} items checked</p>
         </>
       )}
       {totals.missing.length > 0 && quantities.length > 0 && (

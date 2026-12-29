@@ -1,6 +1,8 @@
 // Persistence boundary. The Supabase implementation relies on Row Level Security for authorization;
 // the in-memory implementation exists only so local development works without a database.
 import type { DrawingDocument, EstimateRevision, EstimateSettings, PriceRecord, Project, QuantityLine } from '../domain/types';
+import type { EstimateAnswers } from '../estimator/geometry';
+import type { PlanReading } from '../../supabase/functions/_shared/planReading.ts';
 
 /** Working state stored in projects.draft. */
 export interface ProjectDraft {
@@ -8,6 +10,10 @@ export interface ProjectDraft {
   documents: DrawingDocument[];
   quantities: QuantityLine[];
   settings: EstimateSettings;
+  /** The plain-language answers the materials list is generated from. */
+  answers?: EstimateAnswers;
+  /** What was read from the uploaded plan, kept so it can be shown again. Suggestions only. */
+  planReading?: PlanReading;
 }
 export type ProjectStatus = 'draft' | 'needs-review' | 'ready';
 export interface ProjectSummary { id: string; name: string; country: string; currency: string; status: ProjectStatus; updatedAt: string; version: number; floorArea: number | null; buildingUse: string; revisions: number }

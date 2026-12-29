@@ -21,23 +21,34 @@ export function openingDeduction(grossArea: number, openings: number[]): number 
   return Math.max(0, grossArea - deduction);
 }
 
-function lineMaterialCost(line: QuantityLine): number {
-  if (line.quantity === null || !line.price) return 0;
-  const required = quantityWithWaste(line.quantity, line.wastePercent);
-  const pack = line.price.packSize > 0 ? Math.ceil(required / line.price.packSize) * line.price.packSize : required;
-  return roundMoney(pack * line.price.rate);
+/** The line's price, only if it is in the project's currency. A price in another currency is treated as missing. */
+function usablePrice(line: QuantityLine, currency?: string) {
+  return line.price && (!currency || line.price.currency === currency) ? line.price : undefined;
 }
 
-export function calculateTotals(quantities: QuantityLine[], settings: EstimateSettings, furnishing: number): EstimateTotals {
+function lineMaterialCost(line: QuantityLine, currency?: string): number {
+  const price = usablePrice(line, currency);
+  if (line.quantity === null || !price) return 0;
+  const required = quantityWithWaste(line.quantity, line.wastePercent);
+  const pack = price.packSize > 0 ? Math.ceil(required / price.packSize) * price.packSize : required;
+  return roundMoney(pack * price.rate);
+}
+
+export function calculateTotals(allQuantities: QuantityLine[], settings: EstimateSettings, furnishing: number, currency?: string): EstimateTotals {
+  // Items the user removed stay in the list but never count towards the estimate.
+  const quantities = allQuantities.filter((line) => !line.excluded);
   const missing = (quantities.length === 0 ? ['No reviewed quantity lines'] : []).concat(quantities.flatMap((line) => {
     const errors = [] as string[];
     if (validateQuantity(line.quantity, line.description)) errors.push(`${line.description}: quantity`);
     if (!line.price) errors.push(`${line.description}: required price`);
+    else if (!usablePrice(line, currency)) errors.push(`${line.description}: price is in ${line.price.currency}, not ${currency}`);
     if (line.reviewStatus !== 'reviewed') errors.push(`${line.description}: review required`);
     return errors;
   }));
-  const materials = roundMoney(quantities.reduce((sum, line) => sum + lineMaterialCost(line), 0));
-  const labor = roundMoney(quantities.reduce((sum, line) => sum + (line.quantity === null ? 0 : line.quantity * (line.laborRate ?? 0)), 0));
+  const materials = roundMoney(quantities.reduce((sum, line) => sum + lineMaterialCost(line, currency), 0));
+  const lineLabor = roundMoney(quantities.reduce((sum, line) => sum + (line.quantity === null ? 0 : line.quantity * (line.laborRate ?? 0)), 0));
+  // Optional workmanship allowance as a percentage of materials (typical building labour is a share of material cost).
+  const labor = addMoney(lineLabor, percentOf(materials, settings.charges.laborPercent ?? 0));
   const equipment = roundMoney(quantities.reduce((sum, line) => sum + (line.quantity === null ? 0 : line.quantity * (line.equipmentRate ?? 0)), 0));
   const base = addMoney(materials, labor, equipment);
   const delivery = percentOf(base, settings.charges.deliveryPercent);
@@ -53,5 +64,5 @@ export function calculateTotals(quantities: QuantityLine[], settings: EstimateSe
 
 export function calculateRevision(revision: Omit<EstimateRevision, 'totals'>): EstimateRevision {
   const furnishing = revision.project.includeFurnishing ? revision.project.furnishingAllowance : 0;
-  return { ...revision, totals: calculateTotals(revision.quantities, revision.settings, furnishing) };
+  return { ...revision, totals: calculateTotals(revision.quantities, revision.settings, furnishing, revision.project.currency) };
 }

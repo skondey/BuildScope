@@ -30,5 +30,7 @@ jobs:
           VITE_SUPABASE_URL: https://placeholder.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_placeholder_for_ci_build
       - run: npm run check:secrets
+      - name: No secrets in committable files
+        run: npm run check:repo-secrets
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high

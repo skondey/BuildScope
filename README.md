@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Open the local Vite URL. Select **Try sample workflow** for a deterministic two-page fixture with page references and a demonstration price. Or create a project, select a country, and upload a PDF, PNG, or JPEG plan. Maximum upload size is 25 MB per file. CAD and BIM are intentionally not supported.
+Open the local Vite URL, create a project, and answer the questions to get a materials list.
 
 ## Commands
 
@@ -35,12 +35,16 @@ npm run preview    # serve the production build locally
 
 The repository does not contain a `package-lock.json` until `npm install` is run in the target environment. Do not commit credentials. `.env.example` lists safe, non-secret browser settings and server-side provider placeholders.
 
-## Price import
+## How an estimate is made
+1. **About**: name, any country in the world (islands and territories included), currency.
+2. **Plan** (optional): upload an architectural plan, or skip it.
+3. **Questions**: plain questions (what, how big, floors, bedrooms, bathrooms, walls, roof, floors, ceilings). Every answer has a default, so "I'm not sure" works.
+4. **Materials**: a full list generated for the country's usual way of building, for example sand, cement, stone, blocks, steel, roofing, pipes, cable, bulbs, doors and windows for a block house, or framing lumber, drywall, sheathing, shingles and nails for a timber-frame house. Every quantity shows how it was worked out, and every item can be edited or unticked.
+5. **Prices**: type a price for each item, or download the price sheet, fill the price column and upload it. Prices you enter are remembered per country and filled in on your next project there. A missing price is never counted as free.
+6. **Estimate**: workmanship, delivery, tax, overhead, contingency and an optional furnishing budget, each with a stated base.
+7. **Export**: save a permanent version and download CSV or PDF.
 
-Download `public/sample-prices.csv` from the price review step. Required fields preserve description, specification, grade, purchase unit, country, region, currency, rate, source reference, effective date, tax/delivery inclusion, verification status, minimum order, and pack size. The importer rejects unsupported units/currencies, negative rates, bad dates, incomplete headers, and invalid order values with row-level errors. Imported values and provenance are stored as entered. They are not independently verified.
-
-The included Ghana / Greater Accra records are synthetic demonstration data. Ghana coverage is limited to that demonstration dataset. Nigeria, Kenya, South Africa, and other countries have user-imported prices only. No worldwide supplier or live market coverage is claimed.
-
+The estimate is a planning estimate from plain answers, not a quote and not read from the drawing. Two online features run as Supabase Edge Functions with your own API keys: **Find prices online** (Brave Search and Claude, prices kept only when the quote is in the page text, shown with their source) and **Read my plan** (Claude suggests answers from the numbers written on the drawing, and you confirm them). Both are optional, limited per user per day, and set up as described in DEPLOYMENT.md.
 ## Calculation rules
 
 1. A quantity is checked for non-negative finite input.

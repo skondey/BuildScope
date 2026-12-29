@@ -1,3 +1,0 @@
-description,specification,grade,purchaseUnit,country,region,currency,rate,sourceReference,effectiveDate,taxIncluded,deliveryIncluded,verificationStatus,minOrder,packSize
-Ready-mix concrete,25 MPa concrete,C25,m3,GH,GREATER ACCRA,GHS,1850,DEMO-DATASET-2025-01,2025-01-15,false,false,demonstration,1,1
-Portland cement,50kg bag,42.5R,bag,GH,GREATER ACCRA,GHS,95,DEMO-DATASET-2025-01,2025-01-15,false,false,demonstration,1,1

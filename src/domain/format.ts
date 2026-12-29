@@ -19,6 +19,6 @@ export const priceStatusLabels: Record<string, string> = {
   verified: 'Verified source',
   'user-imported': 'User supplied',
   demonstration: 'Demo',
-  provisional: 'Provisional',
+  provisional: 'Web estimate, not verified',
   missing: 'Missing',
 };

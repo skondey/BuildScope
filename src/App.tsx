@@ -4,19 +4,19 @@ import { AuthScreen } from './components/AuthScreen';
 import { ConfigError } from './components/ConfigError';
 import { Logo } from './components/Logo';
 import { ProjectsScreen } from './components/ProjectsScreen';
+import { createDemoAi, createSupabaseAi } from './lib/ai';
 import { createDemoAuth, createSupabaseAuth, readLinkError, SessionState } from './lib/auth';
 import { config } from './lib/supabase';
 import { createMemoryRepository } from './lib/memoryRepository';
 import { LoadedProject, Repository } from './lib/repository';
 import { createSupabaseRepository } from './lib/supabaseRepository';
-import { defaultSettings } from './lib/draft';
-import { blankProject } from './steps';
+import { blankProject, initialSettings } from './estimator/project';
 import { Workspace } from './Workspace';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const projectIdFromPath = (path: string) => { const m = /^\/projects\/([^/]+)\/?$/.exec(path); return m && UUID.test(m[1]) ? m[1] : null; };
 
-const services = config.mode === 'supabase' ? { auth: createSupabaseAuth(), repo: createSupabaseRepository() } : config.mode === 'demo' ? { auth: createDemoAuth(), repo: createMemoryRepository() } : null;
+const services = config.mode === 'supabase' ? { auth: createSupabaseAuth(), repo: createSupabaseRepository(), ai: createSupabaseAi() } : config.mode === 'demo' ? { auth: createDemoAuth(), repo: createMemoryRepository(), ai: createDemoAi() } : null;
 
 function Splash({ text }: { text: string }) {
   return <div className="splash" role="status"><Logo size={48} /><p className="muted">{text}</p></div>;
@@ -37,10 +37,10 @@ function ProjectLoader({ repo, id, children, onBack }: { repo: Repository; id: s
 
 export default function App() {
   if (!services) return <ConfigError reason={config.mode === 'unconfigured' ? config.reason : ''} />;
-  return <Authenticated auth={services.auth} repo={services.repo} />;
+  return <Authenticated auth={services.auth} repo={services.repo} ai={services.ai} />;
 }
 
-function Authenticated({ auth, repo }: { auth: NonNullable<typeof services>['auth']; repo: Repository }) {
+function Authenticated({ auth, repo, ai }: { auth: NonNullable<typeof services>['auth']; repo: Repository; ai: NonNullable<typeof services>['ai'] }) {
   const [session, setSession] = useState<SessionState>({ status: 'loading' });
   const [projectId, setProjectId] = useState<string | null>(() => projectIdFromPath(window.location.pathname));
   const [linkError] = useState(() => readLinkError(window.location));
@@ -56,7 +56,7 @@ function Authenticated({ auth, repo }: { auth: NonNullable<typeof services>['aut
   const signOut = useCallback(() => { void auth.api.signOut(); }, [auth]);
 
   const createProject = useCallback(async () => {
-    const draft = { project: { ...blankProject(), name: 'Untitled project', currency: 'USD' as const }, documents: [], quantities: [], settings: defaultSettings(new Date().toISOString().slice(0, 10)) };
+    const draft = { project: { ...blankProject(), name: 'Untitled project', currency: 'USD' as const }, documents: [], quantities: [], settings: initialSettings() };
     const created = await repo.createProject(draft);
     open(created.id);
   }, [repo, open]);
@@ -71,7 +71,7 @@ function Authenticated({ auth, repo }: { auth: NonNullable<typeof services>['aut
   if (projectId) {
     return (
       <ProjectLoader key={`${userId ?? 'r'}:${projectId}`} repo={repo} id={projectId} onBack={() => open(null)}>
-        {(loaded) => <Workspace repo={repo} user={user} initial={loaded} onBack={() => open(null)} onSignOut={signOut} />}
+        {(loaded) => <Workspace repo={repo} ai={ai} user={user} initial={loaded} onBack={() => open(null)} onSignOut={signOut} />}
       </ProjectLoader>
     );
   }

@@ -5,7 +5,7 @@ BuildScope is a static single-page app. Supabase provides authentication, the Po
 ## 1. Create the database
 
 1. In the Supabase dashboard open **SQL Editor > New query**.
-2. Paste the whole of `supabase/migrations/20250101000000_initial_schema.sql` and run it.
+2. Paste the whole of `supabase/migrations/20250101000000_initial_schema.sql` and run it. Then run `supabase/migrations/20250102000000_any_currency.sql` in a new query (allows every currency and country, not just a few). Run them in this order, once each.
 3. Open **Database > Tables** and confirm `projects`, `estimate_revisions`, `price_records` and `project_documents` each show **RLS enabled**.
 4. Open **Storage** and confirm the `drawings` bucket exists and is **not public**.
 
@@ -103,6 +103,49 @@ Update later by rebuilding and re-uploading `dist/`. Hostinger VPS plans: serve 
 
 Not tested on a live Hostinger account. After uploading, run the checklist below, and check that a hard refresh on `https://yourdomain.com/projects/anything` loads the app and that `curl -I https://yourdomain.com` shows `content-security-policy`. If the headers are missing, the plan's server may not allow `mod_headers` in `.htaccess`. Ask Hostinger support, or put Cloudflare in front and add the headers there.
 
+## Online features: price search and plan reading
+
+Two Supabase Edge Functions run on Supabase, never in the browser, so your API keys stay secret.
+
+| Function | What it does | Uses |
+| --- | --- | --- |
+| `search-prices` | Searches the web for material prices in the project's country and keeps only prices it can prove from the page text | Brave Search + Claude (fast model) |
+| `read-plan` | Reads an uploaded plan and suggests answers (floor area, floors, bedrooms, doors, windows, outer size). You confirm each one | Claude (stronger model) |
+
+### One-time setup
+1. In the Supabase SQL Editor run `supabase/migrations/20250103000000_ai_features.sql` (after the first two migrations). It adds the shared price cache and the daily usage limits.
+2. Create `supabase/functions/.env` by copying `supabase/functions/.env.example`, then fill in `ANTHROPIC_API_KEY`, `BRAVE_API_KEY` and `ALLOWED_ORIGINS`. The file is git-ignored. Never paste these keys into chat, code, `.env.local` or Vercel.
+3. Run `powershell -ExecutionPolicy Bypass -File scripts\deploy-functions.ps1`. It signs in to Supabase, links your project, uploads the secrets and deploys both functions.
+4. Run `node scripts\check-functions.mjs`. Both functions should say "deployed, and refuses users who are not signed in".
+5. When you deploy the website, add its address to `ALLOWED_ORIGINS` and run step 3 again.
+
+### Costs and limits
+- Each item needs one or two Brave searches and one small Claude call. A 50-item list is roughly 50 to 100 searches. Prices found are saved in a shared cache for 60 days (misses for 7 days), so later projects in the same country cost much less.
+- Each plan reading is one Claude call with the whole file. Large PDFs cost more.
+- Every user is limited per day (default 200 price lookups and 15 plan readings). Change the limits in `supabase/functions/.env`. Set a monthly spend limit in the Anthropic console as well.
+- Brave's free plan allows about one search per second. The function waits between searches, so a long list takes a few minutes.
+
+### How wrong answers are prevented
+- **Where a price comes from:** (1) the shared cache; (2) shop and price pages found with Brave Search, read by Claude and checked by the server; (3) only if no page gives a price, an **AI estimate** for the country. An estimate is a range for how the item is normally sold (for example a 20-litre bucket), calibrated against the real prices found in the same country, then divided into a per-unit price by the server, not by the AI. Estimates are labelled "AI estimate, not verified" with their range, expire after 14 days, and always say to check with a local supplier.
+- **Packs:** a price for a 20-litre bucket or a 4 m pipe length is only used when the pack size is written in the quote. The server then divides exactly. A bag price is never divided.
+- **Prices:** the AI may only quote text that is really in the search results.
+  The server rejects a price unless the quote is found in the result text, contains the number, shows the right currency and names a unit it can compare exactly. A per-bag price is never turned into a per-kilogram price. Everything else is "not found".
+- **Plans:** only what is written or counted on the drawing is accepted, with its evidence. Sizes are never worked out by eye. Values out of range, unexplained or oddly typed are dropped.
+- **Untrusted text:** web pages and drawings can contain instructions. They are treated as data, the AI has no tools, and its output is validated field by field.
+- **Who can call:** a signed-in user only (the function checks the person, not only the public key). A plan can only be read by its owner. CORS allows only the addresses in `ALLOWED_ORIGINS`.
+- **Honest labels:** web prices are marked "Web estimate, not verified" with the shop, the quote and a confidence level. They never replace a price you typed.
+
+### Limits to know
+- The search reads result snippets, not whole pages, so in many countries most items will be "not found". Ghana and other places with little online pricing will have the fewest hits. The price sheet and typed prices stay the reliable route, and the app remembers them.
+- Plan reading works best on clear PDFs with written dimensions and schedules. A hand sketch or a photo without numbers gives little.
+- I could not run either function against live Anthropic or Brave services while building this. They are tested with simulated responses. Use the checklist below on your first run.
+
+### First live run checklist
+- [ ] `node scripts\check-functions.mjs` passes.
+- [ ] Prices step: "Search for N prices" finds some prices, each with a source link and quote that really contain the number.
+- [ ] A price you typed is never replaced by a web price.
+- [ ] Questions step with an uploaded PDF: "Read my plan" lists values with evidence. Check two against the drawing.
+- [ ] A second project in the same country shows web prices instantly (from the shared cache).
 ## 6. Verify after the first deploy
 
 - [ ] Sign up, open the confirmation email, log in.

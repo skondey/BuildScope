@@ -9,9 +9,10 @@
         "lint": "tsc --noEmit",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
-        "validate": "npm run typecheck && npm test && npm run build && npm run check:secrets",
+        "validate": "npm run typecheck && npm test && npm run build && npm run check:secrets && npm run check:repo-secrets",
         "preview": "vite preview",
-        "check:secrets": "node scripts/check-secrets.mjs dist"
+        "check:secrets": "node scripts/check-secrets.mjs dist",
+    "check:repo-secrets": "node scripts/check-repo-secrets.mjs"
     },
     "dependencies": {
         "@supabase/supabase-js": "2.121.0",
