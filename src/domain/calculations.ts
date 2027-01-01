@@ -34,6 +34,9 @@ function lineMaterialCost(line: QuantityLine, currency?: string): number {
   return roundMoney(pack * price.rate);
 }
 
+/** An optional amount the user typed. Empty, zero or invalid (drafts are untrusted JSON) means "not included". */
+export const enteredAmount = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.min(value, 1_000_000_000_000) : 0);
+
 export function calculateTotals(allQuantities: QuantityLine[], settings: EstimateSettings, furnishing: number, currency?: string): EstimateTotals {
   // Items the user removed stay in the list but never count towards the estimate.
   const quantities = allQuantities.filter((line) => !line.excluded);
@@ -47,9 +50,10 @@ export function calculateTotals(allQuantities: QuantityLine[], settings: Estimat
   }));
   const materials = roundMoney(quantities.reduce((sum, line) => sum + lineMaterialCost(line, currency), 0));
   const lineLabor = roundMoney(quantities.reduce((sum, line) => sum + (line.quantity === null ? 0 : line.quantity * (line.laborRate ?? 0)), 0));
-  // Optional workmanship allowance as a percentage of materials (typical building labour is a share of material cost).
-  const labor = addMoney(lineLabor, percentOf(materials, settings.charges.laborPercent ?? 0));
-  const equipment = roundMoney(quantities.reduce((sum, line) => sum + (line.quantity === null ? 0 : line.quantity * (line.equipmentRate ?? 0)), 0));
+  // Optional labour: the amount the user knows, or else a percentage of materials. Never both, so labour is not counted twice.
+  const labor = addMoney(lineLabor, enteredAmount(settings.charges.laborAmount) || percentOf(materials, settings.charges.laborPercent ?? 0));
+  const lineEquipment = roundMoney(quantities.reduce((sum, line) => sum + (line.quantity === null ? 0 : line.quantity * (line.equipmentRate ?? 0)), 0));
+  const equipment = addMoney(lineEquipment, enteredAmount(settings.charges.equipmentAmount));
   const base = addMoney(materials, labor, equipment);
   const delivery = percentOf(base, settings.charges.deliveryPercent);
   const taxBase = settings.charges.taxBase === 'materials-only' ? materials : settings.charges.taxBase === 'subtotal-before-tax' ? addMoney(base, delivery) : addMoney(materials, labor, equipment, delivery);

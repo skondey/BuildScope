@@ -1,9 +1,9 @@
 // Modal confirmation. Traps focus, closes on Escape, and returns focus to the control that opened it.
 import { useEffect, useRef } from 'react';
 
-interface Props { title: string; children: React.ReactNode; confirmLabel: string; busy?: boolean; error?: string; onConfirm: () => void; onCancel: () => void }
+interface Props { title: string; children: React.ReactNode; confirmLabel: string; tone?: 'danger' | 'primary'; busy?: boolean; error?: string; onConfirm: () => void; onCancel: () => void }
 
-export function ConfirmDialog({ title, children, confirmLabel, busy = false, error, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ title, children, confirmLabel, tone = 'danger', busy = false, error, onConfirm, onCancel }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
 
@@ -31,7 +31,7 @@ export function ConfirmDialog({ title, children, confirmLabel, busy = false, err
         {error && <p className="field-error" role="alert">{error}</p>}
         <div className="modal-actions">
           <button ref={cancel} className="button secondary" onClick={onCancel} disabled={busy}>Cancel</button>
-          <button className="button danger" onClick={onConfirm} disabled={busy}>{busy ? 'Working…' : confirmLabel}</button>
+          <button className={`button ${tone}`} onClick={onConfirm} disabled={busy}>{busy ? 'Working…' : confirmLabel}</button>
         </div>
       </div>
     </div>

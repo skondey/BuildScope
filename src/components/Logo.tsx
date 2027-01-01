@@ -1,11 +1,11 @@
 // BuildScope logo: house outline with three rising bars, plus the two-tone wordmark.
 // Recreated as SVG from the approved raster concept so it stays sharp at every size.
-// tone="light" is for navy backgrounds.
+// tone="light" is for dark backgrounds.
 type Tone = 'dark' | 'light';
 
 export function LogoMark({ size = 40, tone = 'dark' }: { size?: number; tone?: Tone }) {
-  const outline = tone === 'light' ? '#FFFFFF' : '#142D42';
-  const bars = tone === 'light' ? '#16A394' : '#087F75';
+  const outline = tone === 'light' ? '#FFFFFF' : '#1F3D36';
+  const bars = tone === 'light' ? '#7DBFA8' : '#3F8A73';
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <path d="M9 56V31L32 11l23 20" fill="none" stroke={outline} strokeWidth="5.5" strokeLinecap="square" strokeLinejoin="miter" />

@@ -1,5 +1,5 @@
 // Shared application header: logo, optional context, save status, user and sign out.
-import { LogOut, LockKeyhole, Menu } from 'lucide-react';
+import { LogOut, LockKeyhole, Menu, Users } from 'lucide-react';
 import type { SessionUser } from '../lib/auth';
 import { Logo } from './Logo';
 
@@ -18,9 +18,9 @@ export function SaveBadge({ state, savedAt, onRetry }: { state: SaveState; saved
   );
 }
 
-interface Props { user: SessionUser; onSignOut: () => void; title?: string; eyebrow?: string; onHome?: () => void; navOpen?: boolean; onToggleNav?: () => void; save?: React.ReactNode }
+interface Props { user: SessionUser; onSignOut: () => void; title?: string; eyebrow?: string; onHome?: () => void; navOpen?: boolean; onToggleNav?: () => void; save?: React.ReactNode; onAdmin?: () => void }
 
-export function TopBar({ user, onSignOut, title, eyebrow = 'Current project', onHome, navOpen, onToggleNav, save }: Props) {
+export function TopBar({ user, onSignOut, title, eyebrow = 'Current project', onHome, navOpen, onToggleNav, save, onAdmin }: Props) {
   const initials = user.name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'U';
   return (
     <>
@@ -31,6 +31,7 @@ export function TopBar({ user, onSignOut, title, eyebrow = 'Current project', on
         <div className="topbar-meta">
           {save}
           {user.demo ? <span className="demo-pill">Demo mode</span> : <span className="privacy"><LockKeyhole size={14} aria-hidden="true" /> Private to your account</span>}
+          {onAdmin && <button className="button secondary admin-link" onClick={onAdmin} aria-label="Admin: people and access"><Users size={16} aria-hidden="true" /><span className="signout-label">Admin</span></button>}
           <span className="user-chip"><span className="avatar" aria-hidden="true">{initials}</span><span className="user-name">{user.name}</span></span>
           <button className="button secondary signout" onClick={onSignOut} aria-label="Sign out"><LogOut size={16} aria-hidden="true" /><span className="signout-label">Sign out</span></button>
         </div>

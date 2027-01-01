@@ -29,7 +29,30 @@ Dashboard > **Authentication**:
 | Rate limits | Keep the defaults or lower them |
 | Sessions | Keep refresh token rotation ON. Consider a session time limit |
 
-Email templates: keep the default `{{ .ConfirmationURL }}` links. The app uses the PKCE flow.
+Email templates: keep the `{{ .ConfirmationURL }}` links. The app uses the PKCE flow.
+
+### 2a. Get verification emails into the inbox
+
+Whether an email lands in the inbox is decided by the receiving mail service, mostly from your sending domain. No app code can guarantee it. These steps are what makes the difference:
+
+1. **Send from your own domain.** Use an email provider that lets you verify a domain (your Hostinger mailbox also works). Avoid a free Gmail, Yahoo or Outlook address as the sender.
+2. **Add the DNS records** your provider shows for that domain: **SPF** (one record only) and **DKIM**. Then add a **DMARC** TXT record at `_dmarc` with the value `v=DMARC1; p=none`.
+3. **Check them:** `node scripts/check-email-dns.mjs yourdomain.com <dkim-selector>`. The selector is the part before `._domainkey` in the DKIM record. Every line should say OK. DNS changes can take a few hours.
+4. **Connect it:** Supabase > Authentication > SMTP Settings > enable custom SMTP. Sender name `BuildScope`, sender address on the same domain, for example `hello@yourdomain.com`. Type the SMTP password only into Supabase.
+5. **Use the calm, short templates:** Supabase > Authentication > Email Templates.
+   - Confirm signup: subject `Confirm your email for BuildScope`, body from `supabase/templates/confirm-signup.html`.
+   - Reset password: subject `Reset your BuildScope password`, body from `supabase/templates/reset-password.html`.
+6. **Turn off click and open tracking** at the email provider. It rewrites the links, which can break them and looks suspicious to spam filters.
+7. **Test** with a new Gmail and a new Outlook address. In Gmail open the message > Show original: SPF, DKIM and DMARC should all say PASS. If it still lands in spam, mark it "not spam". A new domain needs a little time to earn trust.
+
+## 2b. Create the admin account
+
+1. In the SQL Editor run `supabase/migrations/20250105000000_admin_accounts.sql` once, after the other migrations.
+2. Sign up in the app with the address that should be the admin, and open the verification email.
+3. In the SQL Editor paste `supabase/admin/make-first-admin.sql`, replace `you@example.com` with that address, and run it.
+4. Reload the app. An **Admin** button appears on the projects page (address: `/admin`).
+
+Everyone else who signs up is a normal user. Admins see names, emails, verification status and project counts, can resend a verification email, and can add or remove other admins. They cannot open other people's projects. The database checks this on every request, so changing the page in a browser gives no access.
 
 ## 3. Get the two public values
 
@@ -152,7 +175,7 @@ Two Supabase Edge Functions run on Supabase, never in the browser, so your API k
 - [ ] Wrong password and unknown email show the same message.
 - [ ] Create a project, edit it, reload: it is still there. Open it in another browser after logging in: it resumes.
 - [ ] Upload a PDF. In Storage the file sits under `<your-user-id>/<project-id>/`.
-- [ ] A second account sees none of the first account's projects.
+- [ ] A second account sees none of the first account's projects, and has no Admin button. Opening `/admin` shows it the normal projects page.
 - [ ] Forgot password sends a link that works once, and a reused link says it expired.
 - [ ] Supabase **Advisors > Security** shows no warnings for these tables.
 - [ ] Response headers at your URL include `Content-Security-Policy` and `Strict-Transport-Security` (for example with `curl -I`).

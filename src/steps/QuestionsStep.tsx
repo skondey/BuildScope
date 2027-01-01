@@ -1,5 +1,5 @@
 // Step 3: a few plain questions. Every answer has a default, so "I'm not sure" always works.
-import { ArrowRight, Info } from 'lucide-react';
+import { ArrowRight, Building2, Home, Info, Store } from 'lucide-react';
 import { getCountry } from '../estimator/countries';
 import { EstimateAnswers } from '../estimator/geometry';
 import { Choice } from './Choice';
@@ -33,7 +33,7 @@ export function QuestionsStep({ answers: a, imperial, hasPlan, hasList, document
 
       <PlanReadingPanel documents={documents} enabled={aiEnabled} imperial={imperial} reading={reading} busy={reading_busy} error={readingError} onRead={onRead} onApply={onApplyReading} />
 
-      <Choice legend="What are you building?" name="use" value={a.use} onChange={(use) => onChange({ use })} options={[{ value: 'house', label: 'A house' }, { value: 'apartments', label: 'An apartment building' }, { value: 'commercial', label: 'A shop or office' }]} />
+      <Choice legend="What are you building?" name="use" value={a.use} onChange={(use) => onChange({ use })} options={[{ value: 'house', label: 'A house', art: <Home size={26} /> }, { value: 'apartments', label: 'An apartment building', art: <Building2 size={26} /> }, { value: 'commercial', label: 'A shop or office', art: <Store size={26} /> }]} />
 
       <div className="form-grid question-grid">
         <Field label={`How big is it in total? (${unit})`} hint={a.floorAreaM2 === null ? 'Not sure? Leave empty and we estimate from the bedrooms.' : 'Add up every floor.'}>
@@ -45,11 +45,11 @@ export function QuestionsStep({ answers: a, imperial, hasPlan, hasList, document
       </div>
 
       <Choice legend="What will the walls be made of?" help={country ? `Usual choice in ${country.name} is preselected.` : undefined} name="walls" value={a.walls} onChange={(walls) => onChange({ walls })}
-        options={[{ value: 'blocks', label: 'Concrete blocks', hint: 'Cement, sand, blocks' }, { value: 'bricks', label: 'Clay bricks', hint: 'Fired bricks and mortar' }, { value: 'timber', label: 'Timber frame', hint: 'Wood studs, drywall' }]} />
+        options={[{ value: 'blocks', label: 'Concrete blocks', hint: 'Cement, sand, blocks', art: <i className="swatch swatch-blocks" /> }, { value: 'bricks', label: 'Clay bricks', hint: 'Fired bricks and mortar', art: <i className="swatch swatch-bricks" /> }, { value: 'timber', label: 'Timber frame', hint: 'Wood studs, drywall', art: <i className="swatch swatch-studs" /> }]} />
       <Choice legend="What kind of roof?" name="roof" value={a.roof} onChange={(roof) => onChange({ roof })}
-        options={[{ value: 'metal', label: 'Metal sheets' }, { value: 'tiles', label: 'Roof tiles' }, { value: 'shingles', label: 'Shingles' }, { value: 'slab', label: 'Flat concrete roof' }]} />
+        options={[{ value: 'metal', label: 'Metal sheets', art: <i className="swatch swatch-metal" /> }, { value: 'tiles', label: 'Roof tiles', art: <i className="swatch swatch-rooftiles" /> }, { value: 'shingles', label: 'Shingles', art: <i className="swatch swatch-shingles" /> }, { value: 'slab', label: 'Flat concrete roof', art: <i className="swatch swatch-concrete" /> }]} />
       <Choice legend="How will the floors be finished?" name="floor" value={a.floorFinish} onChange={(floorFinish) => onChange({ floorFinish })}
-        options={[{ value: 'tiles', label: 'Tiles' }, { value: 'wood', label: 'Wood or laminate' }, { value: 'concrete', label: 'Plain smooth concrete' }]} />
+        options={[{ value: 'tiles', label: 'Tiles', art: <i className="swatch swatch-tiles" /> }, { value: 'wood', label: 'Wood or laminate', art: <i className="swatch swatch-wood" /> }, { value: 'concrete', label: 'Plain smooth concrete', art: <i className="swatch swatch-concrete" /> }]} />
       <Choice legend="Do you want ceilings?" name="ceiling" value={a.ceiling ? 'yes' : 'no'} onChange={(v) => onChange({ ceiling: v === 'yes' })}
         options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No, open roof' }]} />
 

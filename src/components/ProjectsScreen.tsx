@@ -4,15 +4,16 @@ import { FolderPlus, Search, Trash2 } from 'lucide-react';
 import type { SessionUser } from '../lib/auth';
 import type { ProjectStatus, ProjectSummary, Repository } from '../lib/repository';
 import { ConfirmDialog } from './ConfirmDialog';
+import { Landscape } from './Landscape';
 import { TopBar } from './TopBar';
 
 const STATUS_LABEL: Record<ProjectStatus, string> = { draft: 'Draft', 'needs-review': 'Needs review', ready: 'Ready to estimate' };
 const STATUS_TONE: Record<ProjectStatus, string> = { draft: 'neutral', 'needs-review': 'warning', ready: 'reviewed' };
 const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
-interface Props { repo: Repository; user: SessionUser; onOpen: (id: string) => void; onCreate: () => Promise<void>; onSignOut: () => void }
+interface Props { repo: Repository; user: SessionUser; onOpen: (id: string) => void; onCreate: () => Promise<void>; onSignOut: () => void; onAdmin?: () => void }
 
-export function ProjectsScreen({ repo, user, onOpen, onCreate, onSignOut }: Props) {
+export function ProjectsScreen({ repo, user, onOpen, onCreate, onSignOut, onAdmin }: Props) {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -46,11 +47,12 @@ export function ProjectsScreen({ repo, user, onOpen, onCreate, onSignOut }: Prop
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">Skip to main content</a>
-      <TopBar user={user} onSignOut={onSignOut} />
+      <TopBar user={user} onSignOut={onSignOut} onAdmin={onAdmin} />
       <main id="main" className="projects-main" tabIndex={-1}>
-        <div className="page-heading">
-          <div><p className="eyebrow">Personal workspace</p><h1>Hello, {first}</h1><p className="muted">Pick up an estimate or start a new one.</p></div>
-          <button className="button primary" onClick={create} disabled={creating}><FolderPlus size={16} aria-hidden="true" />{creating ? 'Creating…' : 'New project'}</button>
+        <div className="welcome">
+          <Landscape view="wide" className="welcome-scene" />
+          <div className="welcome-copy"><h1>Hello, {first}</h1><p>Pick up an estimate or start a new one.</p>
+          <button className="button primary" onClick={create} disabled={creating}><FolderPlus size={16} aria-hidden="true" />{creating ? 'Creating…' : 'New project'}</button></div>
         </div>
         {createError && <p className="field-error" role="alert">{createError} <button className="link-button" onClick={create}>Try again</button></p>}
         <div className="project-tools">

@@ -1,9 +1,11 @@
 // Application root: session gate, durable project URLs, and screen selection.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AdminScreen } from './components/AdminScreen';
 import { AuthScreen } from './components/AuthScreen';
 import { ConfigError } from './components/ConfigError';
 import { Logo } from './components/Logo';
 import { ProjectsScreen } from './components/ProjectsScreen';
+import { AdminService, createDemoAdmin, createSupabaseAdmin } from './lib/admin';
 import { createDemoAi, createSupabaseAi } from './lib/ai';
 import { createDemoAuth, createSupabaseAuth, readLinkError, SessionState } from './lib/auth';
 import { config } from './lib/supabase';
@@ -15,8 +17,9 @@ import { Workspace } from './Workspace';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const projectIdFromPath = (path: string) => { const m = /^\/projects\/([^/]+)\/?$/.exec(path); return m && UUID.test(m[1]) ? m[1] : null; };
+const isAdminPath = (path: string) => /^\/admin\/?$/.test(path);
 
-const services = config.mode === 'supabase' ? { auth: createSupabaseAuth(), repo: createSupabaseRepository(), ai: createSupabaseAi() } : config.mode === 'demo' ? { auth: createDemoAuth(), repo: createMemoryRepository(), ai: createDemoAi() } : null;
+const services = config.mode === 'supabase' ? { auth: createSupabaseAuth(), repo: createSupabaseRepository(), ai: createSupabaseAi(), admin: createSupabaseAdmin() } : config.mode === 'demo' ? { auth: createDemoAuth(), repo: createMemoryRepository(), ai: createDemoAi(), admin: createDemoAdmin() } : null;
 
 function Splash({ text }: { text: string }) {
   return <div className="splash" role="status"><Logo size={48} /><p className="muted">{text}</p></div>;
@@ -37,21 +40,31 @@ function ProjectLoader({ repo, id, children, onBack }: { repo: Repository; id: s
 
 export default function App() {
   if (!services) return <ConfigError reason={config.mode === 'unconfigured' ? config.reason : ''} />;
-  return <Authenticated auth={services.auth} repo={services.repo} ai={services.ai} />;
+  return <Authenticated auth={services.auth} repo={services.repo} ai={services.ai} admin={services.admin} />;
 }
 
-function Authenticated({ auth, repo, ai }: { auth: NonNullable<typeof services>['auth']; repo: Repository; ai: NonNullable<typeof services>['ai'] }) {
+function Authenticated({ auth, repo, ai, admin }: { auth: NonNullable<typeof services>['auth']; repo: Repository; ai: NonNullable<typeof services>['ai']; admin: AdminService }) {
   const [session, setSession] = useState<SessionState>({ status: 'loading' });
   const [projectId, setProjectId] = useState<string | null>(() => projectIdFromPath(window.location.pathname));
+  const [adminPage, setAdminPage] = useState(() => isAdminPath(window.location.pathname));
+  const [adminUserId, setAdminUserId] = useState<string | null>(null); // the user id confirmed as admin
   const [linkError] = useState(() => readLinkError(window.location));
   const [recoveryDone, setRecoveryDone] = useState(false);
 
   useEffect(() => auth.subscribe(setSession), [auth]);
   useEffect(() => { if (linkError) window.history.replaceState(null, '', window.location.pathname); }, [linkError]);
-  useEffect(() => { const onPop = () => setProjectId(projectIdFromPath(window.location.pathname)); window.addEventListener('popstate', onPop); return () => window.removeEventListener('popstate', onPop); }, []);
+  useEffect(() => { const onPop = () => { setProjectId(projectIdFromPath(window.location.pathname)); setAdminPage(isAdminPath(window.location.pathname)); }; window.addEventListener('popstate', onPop); return () => window.removeEventListener('popstate', onPop); }, []);
 
-  const open = useCallback((id: string | null) => { window.history.pushState(null, '', id ? `/projects/${id}` : '/'); setProjectId(id); }, []);
+  const open = useCallback((id: string | null) => { window.history.pushState(null, '', id ? `/projects/${id}` : '/'); setProjectId(id); setAdminPage(false); }, []);
+  const openAdmin = useCallback(() => { window.history.pushState(null, '', '/admin'); setProjectId(null); setAdminPage(true); }, []);
   const userId = session.status === 'signed-in' ? session.user.id : null;
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    // A failed check (offline, or the admin migration not applied yet) simply means no admin page.
+    admin.isAdmin().then((yes) => { if (!cancelled) setAdminUserId(yes ? userId : null); }).catch(() => { if (!cancelled) setAdminUserId(null); });
+    return () => { cancelled = true; };
+  }, [admin, userId]);
   useEffect(() => { if (session.status === 'signed-out' && session.reason === 'signed-out') open(null); }, [session, open]);
   const signOut = useCallback(() => { void auth.api.signOut(); }, [auth]);
 
@@ -68,6 +81,8 @@ function Authenticated({ auth, repo, ai }: { auth: NonNullable<typeof services>[
     return <AuthScreen auth={auth.api} notice={notice} demo={config.mode === 'demo'} />;
   }
   const user = session.user;
+  const isAdmin = userId !== null && adminUserId === userId;
+  if (adminPage && isAdmin) return <AdminScreen admin={admin} auth={auth.api} user={user} onHome={() => open(null)} onSignOut={signOut} />;
   if (projectId) {
     return (
       <ProjectLoader key={`${userId ?? 'r'}:${projectId}`} repo={repo} id={projectId} onBack={() => open(null)}>
@@ -75,5 +90,5 @@ function Authenticated({ auth, repo, ai }: { auth: NonNullable<typeof services>[
       </ProjectLoader>
     );
   }
-  return <ProjectsScreen key={userId ?? 'recovery'} repo={repo} user={user} onOpen={open} onCreate={createProject} onSignOut={signOut} />;
+  return <ProjectsScreen key={userId ?? 'recovery'} repo={repo} user={user} onOpen={open} onCreate={createProject} onSignOut={signOut} onAdmin={isAdmin ? openAdmin : undefined} />;
 }
