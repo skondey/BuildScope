@@ -1,0 +1,81 @@
+/* Account settings, admin tabs and avatar styles. Uses the app's existing colour variables. */
+.avatar { overflow: hidden; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.user-chip-button { min-height: 44px; padding: 0 8px 0 0; border: 0; border-radius: 999px; background: transparent; }
+.user-chip-button:hover { background: var(--sage); }
+.auth-home { margin-bottom: 8px; text-decoration: none; }
+.optional { font-weight: 400; color: var(--text-2); }
+/* Admin section tabs */
+.tab-strip { display: flex; gap: 8px; margin-bottom: 24px; overflow-x: auto; }
+.tab-strip button { min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-weight: 600; white-space: nowrap; }
+.tab-strip button[aria-current='page'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+/* Settings layout: side navigation on wide screens, a scrolling strip on narrow ones */
+.settings-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; }
+.settings-nav { position: sticky; top: calc(var(--top-h) + 16px); padding: 20px 16px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+.settings-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.settings-nav a { min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px; color: var(--text); font-weight: 600; text-decoration: none; }
+.settings-nav a:hover { background: var(--sage); }
+.settings-nav a[aria-current='page'] { background: var(--ok-bg); color: var(--action); }
+.settings-identity { display: flex; align-items: center; gap: 12px; padding: 0 8px 16px; margin-bottom: 12px; border-bottom: 1px solid var(--border); min-width: 0; }
+.settings-identity div { display: grid; min-width: 0; }
+.settings-identity strong, .settings-identity span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-identity span { font-size: 12px; color: var(--text-2); }
+.settings-panel { padding: 32px; min-width: 0; }
+.settings-panel > h2 { font-size: 23px; line-height: 30px; color: var(--ink); margin-bottom: 20px; outline: none; }
+.settings-form { display: grid; gap: 20px; }
+.settings-form h3 { font-size: 17px; }
+.settings-stack { display: grid; gap: 32px; }
+.settings-stack > .settings-form + .settings-form { padding-top: 32px; border-top: 1px solid var(--border); }
+.settings-panel .form-grid { align-items: start; }
+.form-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.save-line { margin: 0; min-height: 22px; font-size: 13px; font-weight: 600; color: var(--ok); }
+.save-line.error { color: var(--error); }
+.save-line.saving { color: var(--text-2); }
+.profile-hero { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.profile-hero strong { font-size: 18px; color: var(--ink); }
+.photo-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.file-wrap { position: relative; display: inline-flex; }
+.file-button { cursor: pointer; }
+.file-wrap:focus-within .file-button { outline: 3px solid var(--teal); outline-offset: 2px; }
+.file-wrap input:disabled + .file-button { opacity: .55; cursor: not-allowed; }
+.settings-panel .profile-hero + .photo-actions + .field-hint { margin-bottom: 4px; }
+.settings-panel .photo-actions ~ .save-line { margin-bottom: 20px; }
+.radio-group { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.radio-group label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.radio-group input, .check-row input { width: 20px; min-height: 20px; height: 20px; flex: none; accent-color: var(--action); }
+.check-row { display: flex; gap: 12px; align-items: flex-start; }
+.check-row > span { display: grid; gap: 2px; }
+.danger-zone { padding: 20px; border: 1px solid #E7C3BD; border-radius: var(--radius-s); background: var(--error-bg); }
+.danger-zone h3 { color: var(--error); }
+@media (max-width: 760px) {
+  /* The shared header hides the name on phones; keep the account button reachable. */
+  .user-chip.user-chip-button { display: inline-flex; padding: 0; }
+  .user-chip-button .user-name { display: none; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav { position: static; padding: 12px; }
+  .settings-identity { display: none; }
+  .settings-nav ul { display: flex; overflow-x: auto; gap: 8px; }
+  .settings-nav a { white-space: nowrap; border: 1px solid var(--border); border-radius: 999px; }
+  .settings-panel { padding: 20px; }
+  .settings-panel .form-grid { grid-template-columns: minmax(0, 1fr); }
+  input, select { font-size: 16px; }
+}
+.device-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.device-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+.device-list li > div { display: grid; gap: 2px; min-width: 0; }
+.device-list .badge { width: fit-content; }
+.section-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.section-toolbar > p { flex: 1 1 320px; max-width: 720px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialog-form { display: grid; gap: 14px; margin-top: 12px; }
+.modal:has(.dialog-form) { width: min(640px, 100%); }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.review-card { display: grid; gap: 12px; padding: 24px; }
+.review-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.review-head h3 { text-transform: capitalize; }
+.review-price { display: grid; justify-items: end; }
+.review-price strong { font-size: 24px; color: var(--ink); }
+.evidence-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.evidence-list li { padding: 12px 14px; border-left: 3px solid var(--teal); background: var(--soft); border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+.evidence-list blockquote { margin: 6px 0; color: var(--text); overflow-wrap: anywhere; }
+.evidence-list a { font-weight: 700; color: var(--action); overflow-wrap: anywhere; }

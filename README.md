@@ -41,7 +41,7 @@ The repository does not contain a `package-lock.json` until `npm install` is run
 3. **Questions**: plain questions (what, how big, floors, bedrooms, bathrooms, walls, roof, floors, ceilings). Every answer has a default, so "I'm not sure" works.
 4. **Materials**: a full list generated for the country's usual way of building, for example sand, cement, stone, blocks, steel, roofing, pipes, cable, bulbs, doors and windows for a block house, or framing lumber, drywall, sheathing, shingles and nails for a timber-frame house. Every quantity shows how it was worked out, and every item can be edited or unticked.
 5. **Prices**: type a price for each item, or download the price sheet, fill the price column and upload it. Prices you enter are remembered per country and filled in on your next project there. A missing price is never counted as free.
-6. **Estimate**: workmanship, delivery, tax, overhead, contingency and an optional furnishing budget, each with a stated base.
+6. **Estimate**: optional labour and equipment costs (leave them empty if you don't know them), delivery, tax, overhead, contingency and an optional furnishing budget, each with a stated base.
 7. **Export**: save a permanent version and download CSV or PDF.
 
 The estimate is a planning estimate from plain answers, not a quote and not read from the drawing. Two online features run as Supabase Edge Functions with your own API keys: **Find prices online** (Brave Search and Claude, prices kept only when the quote is in the page text, shown with their source) and **Read my plan** (Claude suggests answers from the numbers written on the drawing, and you confirm them). Both are optional, limited per user per day, and set up as described in DEPLOYMENT.md.
@@ -51,7 +51,7 @@ The estimate is a planning estimate from plain answers, not a quote and not read
 2. Waste is applied once: `net quantity × (1 + waste percent / 100)`.
 3. Pack-based purchases round that required quantity up to a whole pack.
 4. Material cost is `rounded purchase quantity × unit rate`.
-5. Labor and equipment use their explicit line rates.
+5. Labour and equipment are optional amounts in the project currency. If no labour amount is entered, an optional percentage of materials is used instead, never both. Empty means "Not included". Changing the currency empties them.
 6. Delivery uses the configured base of materials + labor + equipment.
 7. Tax uses the selected visible base.
 8. Overhead and contingency use their selected visible bases.
@@ -69,6 +69,10 @@ Missing quantities, prices, and unresolved review items make an estimate incompl
 - `src/domain/parsing.ts`: price CSV schema and row-level validation.
 - `src/domain/exports.ts`: revision-snapshot CSV and PDF reports.
 - `src/lib/`: Supabase auth, repository (projects, revisions, prices, drawings), autosave, and environment validation.
+- `src/components/Landing.tsx` and `src/landing/`: the public landing page and its retailer directory (examples only, no prices).
+- `src/components/SettingsScreen.tsx`, `SettingsSecurity.tsx`, `src/lib/account.ts`, `src/lib/avatar.ts`: profile, contact details, picture, email, password, preferences, data export and account deletion.
+- `src/components/AdminScreen.tsx`, `AdminSources.tsx`, `AdminPrices.tsx`, `AdminAudit.tsx` and `src/lib/admin.ts`: the admin pages (people, retailer sources, price review, audit trail). Access is decided by database functions. Setup is in DEPLOYMENT.md, steps 2b and 2c.
+- `supabase/functions/process-avatar/`: checks an uploaded profile picture on the server before it is used.
 - `supabase/migrations/`: database schema, Row Level Security policies and the private storage bucket. Tested in `src/db/rls.test.ts`.
 - `vercel.json`: security headers (strict CSP, HSTS) and single-page-app routing.
 - `src/domain/fixtures.ts`: deterministic sample drawing, quantity, and demonstration price.

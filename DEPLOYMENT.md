@@ -29,8 +29,41 @@ Dashboard > **Authentication**:
 | Rate limits | Keep the defaults or lower them |
 | Sessions | Keep refresh token rotation ON. Consider a session time limit |
 
-Email templates: keep the default `{{ .ConfirmationURL }}` links. The app uses the PKCE flow.
+Email templates: keep the `{{ .ConfirmationURL }}` links. The app uses the PKCE flow.
 
+### 2a. Get verification emails into the inbox
+
+Whether an email lands in the inbox is decided by the receiving mail service, mostly from your sending domain. No app code can guarantee it. These steps are what makes the difference:
+
+1. **Send from your own domain.** Use an email provider that lets you verify a domain (your Hostinger mailbox also works). Avoid a free Gmail, Yahoo or Outlook address as the sender.
+2. **Add the DNS records** your provider shows for that domain: **SPF** (one record only) and **DKIM**. Then add a **DMARC** TXT record at `_dmarc` with the value `v=DMARC1; p=none`.
+3. **Check them:** `node scripts/check-email-dns.mjs yourdomain.com <dkim-selector>`. The selector is the part before `._domainkey` in the DKIM record. Every line should say OK. DNS changes can take a few hours.
+4. **Connect it:** Supabase > Authentication > SMTP Settings > enable custom SMTP. Sender name `BuildScope`, sender address on the same domain, for example `hello@yourdomain.com`. Type the SMTP password only into Supabase.
+5. **Use the calm, short templates:** Supabase > Authentication > Email Templates.
+   - Confirm signup: subject `Confirm your email for BuildScope`, body from `supabase/templates/confirm-signup.html`.
+   - Reset password: subject `Reset your BuildScope password`, body from `supabase/templates/reset-password.html`.
+6. **Turn off click and open tracking** at the email provider. It rewrites the links, which can break them and looks suspicious to spam filters.
+7. **Test** with a new Gmail and a new Outlook address. In Gmail open the message > Show original: SPF, DKIM and DMARC should all say PASS. If it still lands in spam, mark it "not spam". A new domain needs a little time to earn trust.
+
+## 2b. Create the admin account
+
+1. In the SQL Editor run `supabase/migrations/20250105000000_admin_accounts.sql` once, after the other migrations.
+2. Sign up in the app with the address that should be the admin, and open the verification email.
+3. In the SQL Editor paste `supabase/admin/make-first-admin.sql`, replace `you@example.com` with that address, and run it.
+4. Reload the app. An **Admin** button appears on the projects page (address: `/admin`).
+
+Everyone else who signs up is a normal user. Admins see names, emails, verification status and project counts, can resend a verification email, and can add or remove other admins. They cannot open other people's projects. The database checks this on every request, so changing the page in a browser gives no access.
+
+## 2c. Account settings, profile pictures, sessions, retailer sources and price review
+1. In the SQL Editor run these once, in order, after the admin migration: `supabase/migrations/20250106000000_account_profiles.sql`, then `supabase/migrations/20250107000000_sessions_sources_reviews.sql`.
+   - `profiles`: optional personal, contact and preference details, owner-only. A private `avatars` bucket (JPEG or WebP, 4 MB).
+   - `delete_my_account()`, the admin audit trail, `list_my_sessions()` and `revoke_my_session()`.
+   - `retailer_sources`: the public directory, seeded with the six starting examples. Admins manage it at `/admin/sources`.
+   - `price_reviews`: admin decisions on the shared price list, at `/admin/prices`.
+2. Deploy the `process-avatar` function with the other two (step "Online features" below, `scripts\deploy-functions.ps1`). Without it, profile pictures cannot be saved, and the page says so.
+3. In Supabase Auth settings keep **Secure email change** switched on, so a new address must be confirmed before it replaces the old one. Add your site URL to the allowed redirect URLs (already needed for sign-up emails).
+4. Optional: set `VITE_SUPPORT_EMAIL` to show a support address on the landing page. Leave it empty and no contact address is shown. There is no contact form, because a form needs a real delivery service.
+Account deletion needs a password sign-in within the last five minutes. The database checks the `amr` claim of the access token, so a session that was only refreshed cannot delete an account. Session listing reads the `session_id` claim and the `auth.sessions` table. These were tested against Postgres with stand-ins for `auth.jwt()` and `auth.sessions`, not against a live project. Try them once on yours.
 ## 3. Get the two public values
 
 Dashboard > **Project Settings > API**:
@@ -115,8 +148,8 @@ Two Supabase Edge Functions run on Supabase, never in the browser, so your API k
 ### One-time setup
 1. In the Supabase SQL Editor run `supabase/migrations/20250103000000_ai_features.sql` (after the first two migrations). It adds the shared price cache and the daily usage limits.
 2. Create `supabase/functions/.env` by copying `supabase/functions/.env.example`, then fill in `ANTHROPIC_API_KEY`, `BRAVE_API_KEY` and `ALLOWED_ORIGINS`. The file is git-ignored. Never paste these keys into chat, code, `.env.local` or Vercel.
-3. Run `powershell -ExecutionPolicy Bypass -File scripts\deploy-functions.ps1`. It signs in to Supabase, links your project, uploads the secrets and deploys both functions.
-4. Run `node scripts\check-functions.mjs`. Both functions should say "deployed, and refuses users who are not signed in".
+3. Run `powershell -ExecutionPolicy Bypass -File scripts\deploy-functions.ps1`. It signs in to Supabase, links your project, uploads the secrets and deploys the functions.
+4. Run `node scripts\check-functions.mjs`. Each function should say "deployed, and refuses users who are not signed in".
 5. When you deploy the website, add its address to `ALLOWED_ORIGINS` and run step 3 again.
 
 ### Costs and limits
@@ -152,7 +185,7 @@ Two Supabase Edge Functions run on Supabase, never in the browser, so your API k
 - [ ] Wrong password and unknown email show the same message.
 - [ ] Create a project, edit it, reload: it is still there. Open it in another browser after logging in: it resumes.
 - [ ] Upload a PDF. In Storage the file sits under `<your-user-id>/<project-id>/`.
-- [ ] A second account sees none of the first account's projects.
+- [ ] A second account sees none of the first account's projects, and has no Admin button. Opening `/admin` shows it the normal projects page.
 - [ ] Forgot password sends a link that works once, and a reused link says it expired.
 - [ ] Supabase **Advisors > Security** shows no warnings for these tables.
 - [ ] Response headers at your URL include `Content-Security-Policy` and `Strict-Transport-Security` (for example with `curl -I`).
@@ -177,7 +210,11 @@ Two Supabase Edge Functions run on Supabase, never in the browser, so your API k
 - **Session storage.** Supabase's browser client keeps the session token in `sessionStorage` (not `localStorage`), so users log in again in each new browser session. Any token kept in browser storage can be read by a script that runs on the page, which is why the CSP is strict. A server-side session (httpOnly cookie) would need a small backend, which is not part of this release.
 - **Password recovery link** must be opened in the same browser that requested it.
 - **No CAPTCHA.** Supabase rate limits apply. Add Cloudflare Turnstile or hCaptcha in Auth settings and the form if you see abuse.
-- **Account deletion** is not available in the app. Deleting an auth user needs the service key, so it belongs in a Supabase Edge Function. Deleting a project removes its files and revisions.
+- **Account deletion** is in Settings > Data & account. The browser removes the user's drawing files and picture first, then calls `delete_my_account()`. If the second step fails, files may already be gone. Backups keep copies until they expire.
+- **Profile pictures.** The browser decodes the picture, crops it to a square and re-encodes it, which removes metadata. The process-avatar function then checks the file's structure on the server: real type from the bytes, declared size, nothing after the end of the image, no EXIF, XMP, comments or colour profile. It does not decode the pixels. Only that function can set the picture, and the checked copy is stored where users cannot write.
+- **Ending a session** stops it from renewing at once. A page that already holds an access token can keep working for up to an hour.
+- **Price review** covers prices that the online search stored in the shared list. An approval records that an admin compared the quote with its page. It is not a supplier quote. A rejected price is hidden from everyone until the server finds it again, and then it needs a new decision.
+- **Admin actions do not ask for the password again.** The handoff asks for re-authentication or MFA on privileged changes. Only account deletion does so today.
 - **Drawing analysis** is not connected. Uploaded files are stored privately, but no quantities are extracted until an extraction service is added (see `docs/architecture.md`).
 - **Backups.** Use Supabase backups or point-in-time recovery on a paid plan, and remember that database and storage are backed up separately.
 - This setup was tested against Postgres with the same migration and against the production build under the real headers. It has not been run against your live Supabase project.

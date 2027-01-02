@@ -1,0 +1,63 @@
+Design prototype checks only. Not production authentication, security certification, live pricing or estimation validation.
+
+PASS: Landing hero renders
+PASS: Logo and generated hero image load
+PASS: No-drawings option updates explanation
+PASS: Sample selected-material total equals 23900 GHS
+PASS: Demo login opens workspace
+PASS: Country/territory selector includes 249 ISO entries
+PASS: New demo project draft appears
+PASS: Island jurisdiction appears in draft
+PASS: Profile edit updates identity
+PASS: Contact edit survives screen navigation
+PASS: Email change records pending state
+PASS: Email change preserves current email before verification
+PASS: Password mismatch produces inline error
+PASS: Password preview does not claim a real password change
+PASS: Password not retained in profile state
+PASS: Preferences update demo defaults
+PASS: Profile JSON export downloads
+PASS: Account deletion can be canceled
+PASS: Support preview does not send a message
+PASS: No page overflow: home at 320px
+PASS: No page overflow: workspace at 320px
+PASS: No page overflow: account/profile at 320px
+PASS: No page overflow: account/contact at 320px
+PASS: No page overflow: account/security at 320px
+PASS: No page overflow: account/preferences at 320px
+PASS: No page overflow: account/data at 320px
+PASS: No page overflow: home at 390px
+PASS: No page overflow: workspace at 390px
+PASS: No page overflow: account/profile at 390px
+PASS: No page overflow: account/contact at 390px
+PASS: No page overflow: account/security at 390px
+PASS: No page overflow: account/preferences at 390px
+PASS: No page overflow: account/data at 390px
+PASS: No page overflow: home at 768px
+PASS: No page overflow: workspace at 768px
+PASS: No page overflow: account/profile at 768px
+PASS: No page overflow: account/contact at 768px
+PASS: No page overflow: account/security at 768px
+PASS: No page overflow: account/preferences at 768px
+PASS: No page overflow: account/data at 768px
+PASS: No page overflow: home at 1024px
+PASS: No page overflow: workspace at 1024px
+PASS: No page overflow: account/profile at 1024px
+PASS: No page overflow: account/contact at 1024px
+PASS: No page overflow: account/security at 1024px
+PASS: No page overflow: account/preferences at 1024px
+PASS: No page overflow: account/data at 1024px
+PASS: No page overflow: home at 1440px
+PASS: No page overflow: workspace at 1440px
+PASS: No page overflow: account/profile at 1440px
+PASS: No page overflow: account/contact at 1440px
+PASS: No page overflow: account/security at 1440px
+PASS: No page overflow: account/preferences at 1440px
+PASS: No page overflow: account/data at 1440px
+PASS: Mobile menu opens navigation
+PASS: Password recovery has truthful confirmation
+PASS: Deliberate demo deletion returns to landing
+PASS: Demo deletion clears drafts and resets identity
+PASS: Reload does not preserve a simulated account session
+PASS: No browser JavaScript errors: 
+PASS: No external requests or contact/account form submissions

@@ -40,7 +40,7 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
 export function Workspace({ repo, ai, user, initial, onBack, onSignOut }: Props) {
   const d = initial.draft;
-  const startStep = !d.project.country ? STEP.about : d.quantities.length ? STEP.materials : STEP.questions;
+  const startStep = !d.project.country || (d.project.name === 'Untitled project' && !d.quantities.length) ? STEP.about : d.quantities.length ? STEP.materials : STEP.questions;
   const [step, setStep] = useState<number>(startStep);
   const [maxStep, setMaxStep] = useState<number>(startStep);
   const [project, setProject] = useState<Project>(d.project);
@@ -94,6 +94,7 @@ export function Workspace({ repo, ai, user, initial, onBack, onSignOut }: Props)
   // Prices belong to one country and currency. Whenever either changes (and when a saved project opens), remove prices
   // from somewhere else, then fill in any saved prices for this country. Without this, last country's prices stay on the list.
   const lastPlace = useRef<string | null>(null);
+  const amountNote = useRef('');
   useEffect(() => {
     if (!pricesLoaded) return;
     const place = `${project.country}|${project.currency}`;
@@ -104,19 +105,29 @@ export function Workspace({ repo, ai, user, initial, onBack, onSignOut }: Props)
     const removed = dropped.removed, applied = filled.applied;
     if (removed || applied) setQuantities(filled.lines);
     const where = country?.name ?? 'this country';
-    if (removed > 0) setNotice(`${removed} price${removed === 1 ? ' was' : 's were'} removed because ${removed === 1 ? 'it was' : 'they were'} for a different country or currency.${applied > 0 ? ` ${applied} saved price${applied === 1 ? ' was' : 's were'} filled in for ${where}.` : ''} Use "Find prices online" or enter prices for ${where}.`);
-    else if (!first && applied > 0) setNotice(`${applied} saved price${applied === 1 ? ' was' : 's were'} filled in for ${where}.`);
+    const also = amountNote.current; amountNote.current = '';
+    if (removed > 0) setNotice(`${removed} price${removed === 1 ? ' was' : 's were'} removed because ${removed === 1 ? 'it was' : 'they were'} for a different country or currency.${applied > 0 ? ` ${applied} saved price${applied === 1 ? ' was' : 's were'} filled in for ${where}.` : ''} Use "Find prices online" or enter prices for ${where}.${also}`);
+    else if (!first && applied > 0) setNotice(`${applied} saved price${applied === 1 ? ' was' : 's were'} filled in for ${where}.${also}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pricesLoaded, project.country, project.currency]);
 
   // ---- project and answers -----------------------------------------------------------------------------------
   const updateProject = (patch: Partial<Project>) => setProject((c) => ({ ...c, ...patch, updatedAt: new Date().toISOString() }));
+  // Labour and equipment amounts are in the project currency. Keeping the number under a new currency would be wrong, so empty them.
+  const clearAmounts = (currency: string) => {
+    if (currency === project.currency || (settings.charges.laborAmount === undefined && settings.charges.equipmentAmount === undefined)) return;
+    setSettings((s) => ({ ...s, charges: { ...s.charges, laborAmount: undefined, equipmentAmount: undefined } }));
+    amountNote.current = ` Your labour and equipment costs were in ${project.currency}, so they were emptied. Enter them again in ${currency}.`;
+    setNotice(amountNote.current.trim());
+  };
+  const changeAbout = (patch: Partial<Project>) => { if (patch.currency) clearAmounts(patch.currency); updateProject(patch); };
   const changeCountry = (code: string) => {
     const c = getCountry(code);
     if (!c) { updateProject({ country: '' }); return; }
+    clearAmounts(c.currency);
     updateProject({ country: code, currency: c.currency, units: c.units });
     setAnswers((a) => ({ ...a, country: code, walls: c.walls, roof: c.roof, floorFinish: c.walls === 'timber' ? 'wood' : 'tiles' }));
-    if (quantities.length) setNotice(`Country changed to ${c.name}. Go to Questions and press "Update my materials list" so the list matches the new building style.`);
+    if (quantities.length) setNotice(`Country changed to ${c.name}. Go to Questions and press "Update my materials list" so the list matches the new building style.${amountNote.current}`);
   };
   const changeAnswers = (patch: Partial<EstimateAnswers>) => {
     setAnswers((a) => ({ ...a, ...patch }));
@@ -314,7 +325,7 @@ export function Workspace({ repo, ai, user, initial, onBack, onSignOut }: Props)
           {notice && <div className="notice" role="status"><Info size={17} aria-hidden="true" /><span>{notice}</span><button aria-label="Dismiss message" onClick={() => setNotice('')}><X size={15} aria-hidden="true" /></button></div>}
           <div className="workspace-grid">
             <div className="workspace-main">
-              {step === STEP.about && <AboutStep project={project} savedPrices={savedPriceCount} onCountry={changeCountry} update={updateProject} />}
+              {step === STEP.about && <AboutStep project={project} savedPrices={savedPriceCount} onCountry={changeCountry} update={changeAbout} />}
               {step === STEP.plan && <PlanStep documents={documents} busy={busy} onFiles={onFiles} onRemove={onRemove} onSkip={() => go(STEP.questions)} />}
               {step === STEP.questions && <QuestionsStep answers={answers} imperial={project.units === 'imperial'} hasPlan={documents.length > 0} hasList={quantities.length > 0} documents={documents} aiEnabled={ai.enabled} reading={reading} reading_busy={readingBusy} readingError={readingError} onChange={changeAnswers} onBuild={buildMaterials} onRead={readPlan} onApplyReading={applyReading} />}
               {step === STEP.materials && <MaterialsStep lines={quantities} warnings={warnings} assumptions={assumptions} onChange={updateQuantity} onConfirmAll={confirmAll} onRegenerate={() => go(STEP.questions)} />}

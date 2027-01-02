@@ -1,0 +1,57 @@
+Preview-only checks. Client guards are interaction demonstrations, not evidence of server authorization or live retailer integration.
+
+PASS: Retailer section renders
+PASS: US directory shows Home Depot
+PASS: US directory shows Lowe’s
+PASS: US supplier entries do not include European or Ghanaian sources
+PASS: Country-specific directory: GB / B&Q
+PASS: Country-specific directory: FR / Leroy Merlin
+PASS: Country-specific directory: DE / HORNBACH
+PASS: Country-specific directory: GH / K. Ofori
+PASS: Unconfigured region shows truthful discovery gap
+PASS: Regular profile has photo-upload control
+PASS: Uploaded preview image replaces initials
+PASS: Profile photo can be removed
+PASS: SVG avatar rejected by preview allowlist
+PASS: Regular preview cannot navigate to admin console
+PASS: Professional role does not grant admin access
+PASS: Admin preview opens separate console
+PASS: Admin can update synthetic account status
+PASS: Own last-admin row is protected in directory
+PASS: Admin retailer directory contains six verified website examples
+PASS: Price-review decision creates a demo audit event
+PASS: Administrator can edit own profile
+PASS: Own last administrator cannot be deleted in the preview
+PASS: Regular and admin personal profiles remain separate in preview
+PASS: No admin page overflow: overview at 320px
+PASS: No admin page overflow: users at 320px
+PASS: No admin page overflow: sources at 320px
+PASS: No admin page overflow: prices at 320px
+PASS: No admin page overflow: audit at 320px
+PASS: No admin own-profile overflow at 320px
+PASS: No admin page overflow: overview at 390px
+PASS: No admin page overflow: users at 390px
+PASS: No admin page overflow: sources at 390px
+PASS: No admin page overflow: prices at 390px
+PASS: No admin page overflow: audit at 390px
+PASS: No admin own-profile overflow at 390px
+PASS: No admin page overflow: overview at 768px
+PASS: No admin page overflow: users at 768px
+PASS: No admin page overflow: sources at 768px
+PASS: No admin page overflow: prices at 768px
+PASS: No admin page overflow: audit at 768px
+PASS: No admin own-profile overflow at 768px
+PASS: No admin page overflow: overview at 1024px
+PASS: No admin page overflow: users at 1024px
+PASS: No admin page overflow: sources at 1024px
+PASS: No admin page overflow: prices at 1024px
+PASS: No admin page overflow: audit at 1024px
+PASS: No admin own-profile overflow at 1024px
+PASS: No admin page overflow: overview at 1440px
+PASS: No admin page overflow: users at 1440px
+PASS: No admin page overflow: sources at 1440px
+PASS: No admin page overflow: prices at 1440px
+PASS: No admin page overflow: audit at 1440px
+PASS: No admin own-profile overflow at 1440px
+PASS: Mobile admin profile links back to console
+PASS: No JavaScript errors in retailer/admin flows: 

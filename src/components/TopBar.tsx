@@ -1,6 +1,8 @@
 // Shared application header: logo, optional context, save status, user and sign out.
-import { LogOut, LockKeyhole, Menu } from 'lucide-react';
+import { LogOut, LockKeyhole, Menu, Users } from 'lucide-react';
+import { useContext } from 'react';
 import type { SessionUser } from '../lib/auth';
+import { AccountChrome } from './AccountChrome';
 import { Logo } from './Logo';
 
 export type SaveState = 'idle' | 'unsaved' | 'saving' | 'saved' | 'error' | 'conflict' | 'offline';
@@ -18,10 +20,15 @@ export function SaveBadge({ state, savedAt, onRetry }: { state: SaveState; saved
   );
 }
 
-interface Props { user: SessionUser; onSignOut: () => void; title?: string; eyebrow?: string; onHome?: () => void; navOpen?: boolean; onToggleNav?: () => void; save?: React.ReactNode }
+interface Props { user: SessionUser; onSignOut: () => void; title?: string; eyebrow?: string; onHome?: () => void; navOpen?: boolean; onToggleNav?: () => void; save?: React.ReactNode; onAdmin?: () => void }
 
-export function TopBar({ user, onSignOut, title, eyebrow = 'Current project', onHome, navOpen, onToggleNav, save }: Props) {
-  const initials = user.name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'U';
+/** The person's picture, or their initials when there is none. */
+export function Avatar({ name, url, size = 36 }: { name: string; url: string | null; size?: number }) {
+  const initials = name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'U';
+  return <span className="avatar" style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }} aria-hidden="true">{url ? <img src={url} alt="" /> : initials}</span>;
+}
+export function TopBar({ user, onSignOut, title, eyebrow = 'Current project', onHome, navOpen, onToggleNav, save, onAdmin }: Props) {
+  const { avatarUrl, onAccount } = useContext(AccountChrome);
   return (
     <>
       <header className="topbar">
@@ -31,7 +38,10 @@ export function TopBar({ user, onSignOut, title, eyebrow = 'Current project', on
         <div className="topbar-meta">
           {save}
           {user.demo ? <span className="demo-pill">Demo mode</span> : <span className="privacy"><LockKeyhole size={14} aria-hidden="true" /> Private to your account</span>}
-          <span className="user-chip"><span className="avatar" aria-hidden="true">{initials}</span><span className="user-name">{user.name}</span></span>
+          {onAdmin && <button className="button secondary admin-link" onClick={onAdmin} aria-label="Admin: people and access"><Users size={16} aria-hidden="true" /><span className="signout-label">Admin</span></button>}
+          {onAccount
+            ? <button type="button" className="user-chip user-chip-button" onClick={onAccount} aria-label={`Account settings for ${user.name}`}><Avatar name={user.name} url={avatarUrl} /><span className="user-name">{user.name}</span></button>
+            : <span className="user-chip"><Avatar name={user.name} url={avatarUrl} /><span className="user-name">{user.name}</span></span>}
           <button className="button secondary signout" onClick={onSignOut} aria-label="Sign out"><LogOut size={16} aria-hidden="true" /><span className="signout-label">Sign out</span></button>
         </div>
       </header>

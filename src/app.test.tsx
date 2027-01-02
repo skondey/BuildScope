@@ -11,7 +11,7 @@ async function mountApp() {
   return render(<App />);
 }
 
-beforeEach(() => { window.history.replaceState(null, '', '/'); sessionStorage.clear(); });
+beforeEach(() => { window.history.replaceState(null, '', '/login'); sessionStorage.clear(); });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe('configuration', () => {
@@ -153,7 +153,7 @@ describe('signed-in journey (development demo mode)', () => {
     expect(screen.getByText('Create your first project')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
-    await screen.findByRole('heading', { name: 'Welcome back' });
+    await screen.findByRole('heading', { name: /know your build/i }); // signed-out visitors land on the public page
     expect(window.location.pathname).toBe('/');
   }, 20000);
 });

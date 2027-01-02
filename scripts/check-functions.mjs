@@ -1,4 +1,4 @@
-// After deploying: confirms both functions exist and refuse callers who are not signed in.
+// After deploying: confirms the functions exist and refuse callers who are not signed in.
 // It uses only the PUBLIC key from .env.local, spends nothing, and changes nothing.
 // Usage: node scripts/check-functions.mjs
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ const url = env.VITE_SUPABASE_URL, key = env.VITE_SUPABASE_ANON_KEY;
 if (!url || !key) { console.error('VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY missing in .env.local'); process.exit(2); }
 
 let bad = 0;
-for (const name of ['search-prices', 'read-plan']) {
+for (const name of ['search-prices', 'read-plan', 'process-avatar']) {
   const res = await fetch(`${url}/functions/v1/${name}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: '{}' });
   const body = await res.json().catch(() => ({}));
   let verdict;

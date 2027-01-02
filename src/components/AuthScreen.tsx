@@ -5,15 +5,16 @@ import { AlertTriangle, ArrowLeft, Info, MailCheck, ShieldCheck } from 'lucide-r
 import type { AuthApi } from '../lib/auth';
 import { AuthResult, EMAIL_PATTERN, PASSWORD_MIN, validatePassword } from '../lib/authErrors';
 import { PasswordField, TextField } from './AuthFields';
+import { Landscape } from './Landscape';
 import { Logo } from './Logo';
 
 type View = 'login' | 'signup' | 'forgot' | 'forgot-done' | 'verify' | 'reset' | 'reset-done';
 type Errors = Partial<Record<'name' | 'email' | 'password' | 'confirm', string>>;
 
-interface Props { auth: AuthApi; recovery?: boolean; notice?: string; demo?: boolean; onRecoveryDone?: () => void }
+interface Props { auth: AuthApi; recovery?: boolean; notice?: string; demo?: boolean; initialView?: 'login' | 'signup'; onHome?: () => void; onRecoveryDone?: () => void }
 
-export function AuthScreen({ auth, recovery = false, notice, demo = false, onRecoveryDone }: Props) {
-  const [view, setView] = useState<View>(recovery ? 'reset' : 'login');
+export function AuthScreen({ auth, recovery = false, notice, demo = false, initialView = 'login', onHome, onRecoveryDone }: Props) {
+  const [view, setView] = useState<View>(recovery ? 'reset' : initialView);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -60,13 +61,14 @@ export function AuthScreen({ auth, recovery = false, notice, demo = false, onRec
   return (
     <div className="auth-shell">
       <aside className="auth-intro" aria-label="About BuildScope">
-        <Logo size={44} tone="light" />
+        <Landscape view="tall" className="auth-scene" />
+        <Logo size={44} />
         <div className="auth-intro-copy">
-          <h2>Turn drawings into a reviewable estimate.</h2>
+          <h2>Know what your build needs before you start.</h2>
           <ul>
             <li><ShieldCheck size={18} aria-hidden="true" />Private projects, saved as you work</li>
-            <li><ShieldCheck size={18} aria-hidden="true" />Every quantity traced to a drawing or assumption</li>
-            <li><ShieldCheck size={18} aria-hidden="true" />Prices show their source, date and status</li>
+            <li><ShieldCheck size={18} aria-hidden="true" />A full materials list from a few simple questions</li>
+            <li><ShieldCheck size={18} aria-hidden="true" />Every price shows where it came from</li>
           </ul>
         </div>
         <p className="auth-intro-foot">Planning support only. Professional review is required.</p>
@@ -75,6 +77,7 @@ export function AuthScreen({ auth, recovery = false, notice, demo = false, onRec
       <main className="auth-main" id="main">
         <div className="auth-card">
           <div className="auth-mobile-logo"><Logo size={40} /></div>
+          {onHome && <a className="link-button with-icon auth-home" href="/" onClick={(e) => { e.preventDefault(); onHome(); }}><ArrowLeft size={16} aria-hidden="true" />Back to home</a>}
           {notice && view === 'login' && <p className="auth-notice" role="status"><Info size={16} aria-hidden="true" /><span>{notice}</span></p>}
 
           {view === 'login' && <><h1 ref={heading} tabIndex={-1}>Welcome back</h1><p className="muted auth-sub">Your next build starts where you left off.</p></>}
@@ -118,6 +121,7 @@ export function AuthScreen({ auth, recovery = false, notice, demo = false, onRec
             <MailCheck size={32} className="auth-icon" aria-hidden="true" />
             <h1 ref={heading} tabIndex={-1}>Verify your email</h1>
             {demo ? <p className="auth-demo-note"><Info size={16} aria-hidden="true" /><span>Local development mode: no account was created and no email was sent to <strong>{email}</strong>. Connect Supabase to send real verification emails. For now, go back and use Explore demo workspace.</span></p> : <p>If <strong>{email}</strong> can receive mail, a verification link is on its way. Open it to activate your account, then log in. Your account stays locked until then.</p>}
+            {!demo && <p className="muted small">Nothing after a few minutes? Check that the address is right, then look in your spam or junk folder. If it is there, mark it as “not spam” so the next one reaches your inbox.</p>}
             {formError && <p className="field-error" role="alert">{formError}</p>}
             {info && <p className="auth-notice" role="status"><Info size={16} aria-hidden="true" /><span>{info}</span></p>}
             {!demo && <button type="button" className="button secondary auth-submit" onClick={resend} disabled={busy}>{busy ? 'Please wait…' : 'Resend verification email'}</button>}

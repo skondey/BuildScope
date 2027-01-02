@@ -102,6 +102,9 @@ export interface ChargeSettings {
   contingencyBase: 'pre-contingency' | 'materials-labor-equipment';
   /** Workmanship allowance as a percentage of materials. Optional so older saved drafts still load. */
   laborPercent?: number;
+  /** Labour and equipment as amounts in the project currency. Left out when the user does not know them. */
+  laborAmount?: number;
+  equipmentAmount?: number;
 }
 
 export interface EstimateSettings {

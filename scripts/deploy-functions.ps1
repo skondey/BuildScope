@@ -1,4 +1,5 @@
-# Deploys the two edge functions to your Supabase project and uploads their secrets.
+# Deploys the three edge functions to your Supabase project and uploads their secrets.
+# Functions are bundled on Supabase's side (--use-api), so Docker is not required.
 # Run from the project folder:  powershell -ExecutionPolicy Bypass -File scripts\deploy-functions.ps1
 # Needs: supabase/functions/.env filled in (copy .env.example). No key is typed here or printed.
 param([string]$ProjectRef = '')
@@ -31,7 +32,11 @@ Write-Output '2/4 Linking the project...'
 npx supabase link --project-ref $ProjectRef
 Write-Output '3/4 Uploading secrets (values are not shown)...'
 npx supabase secrets set --env-file supabase\functions\.env --project-ref $ProjectRef
-Write-Output '4/4 Deploying functions...'
-npx supabase functions deploy search-prices --project-ref $ProjectRef
-npx supabase functions deploy read-plan --project-ref $ProjectRef
-Write-Output 'Done. Open the app, build a project, and use "Find prices online" on the Prices step.'
+Write-Output '4/4 Deploying functions (bundled by Supabase, so Docker is not needed)...'
+$failed = @()
+foreach ($fn in 'search-prices', 'read-plan', 'process-avatar') {
+  npx supabase functions deploy $fn --use-api --project-ref $ProjectRef
+  if ($LASTEXITCODE -ne 0) { $failed += $fn }
+}
+if ($failed.Count) { throw "These functions were NOT deployed: $($failed -join ', '). Read the messages above, fix the cause, and run this script again." }
+Write-Output 'Done. All functions deployed. Run: node scripts\check-functions.mjs'
