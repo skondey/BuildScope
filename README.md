@@ -69,7 +69,10 @@ Missing quantities, prices, and unresolved review items make an estimate incompl
 - `src/domain/parsing.ts`: price CSV schema and row-level validation.
 - `src/domain/exports.ts`: revision-snapshot CSV and PDF reports.
 - `src/lib/`: Supabase auth, repository (projects, revisions, prices, drawings), autosave, and environment validation.
-- `src/components/AdminScreen.tsx` and `src/lib/admin.ts`: the admin page. Access is decided by database functions. Setup is in DEPLOYMENT.md, step 2b.
+- `src/components/Landing.tsx` and `src/landing/`: the public landing page and its retailer directory (examples only, no prices).
+- `src/components/SettingsScreen.tsx`, `SettingsSecurity.tsx`, `src/lib/account.ts`, `src/lib/avatar.ts`: profile, contact details, picture, email, password, preferences, data export and account deletion.
+- `src/components/AdminScreen.tsx`, `AdminSources.tsx`, `AdminPrices.tsx`, `AdminAudit.tsx` and `src/lib/admin.ts`: the admin pages (people, retailer sources, price review, audit trail). Access is decided by database functions. Setup is in DEPLOYMENT.md, steps 2b and 2c.
+- `supabase/functions/process-avatar/`: checks an uploaded profile picture on the server before it is used.
 - `supabase/migrations/`: database schema, Row Level Security policies and the private storage bucket. Tested in `src/db/rls.test.ts`.
 - `vercel.json`: security headers (strict CSP, HSTS) and single-page-app routing.
 - `src/domain/fixtures.ts`: deterministic sample drawing, quantity, and demonstration price.

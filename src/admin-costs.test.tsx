@@ -13,7 +13,7 @@ import { Workspace } from './Workspace';
 // @ts-expect-error plain JavaScript script without types
 import { judge } from '../scripts/check-email-dns.mjs';
 
-beforeEach(() => { window.scrollTo = () => undefined; window.history.replaceState(null, '', '/'); });
+beforeEach(() => { window.scrollTo = () => undefined; window.history.replaceState(null, '', '/login'); });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.doUnmock('./lib/admin'); vi.restoreAllMocks(); });
 
 const GH = { country: 'GH', region: '', currency: 'GHS' };
@@ -79,7 +79,7 @@ describe('admin page', () => {
     const u = await mount();
     await u.click(await screen.findByRole('button', { name: /^Admin/ }));
     await screen.findByRole('heading', { name: 'People and access' });
-    expect(window.location.pathname).toBe('/admin');
+    expect(window.location.pathname).toBe('/admin/users');
     expect(await screen.findByText('This is you')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Make admin: Luis/ })).toBeNull(); // not verified
     await u.click(screen.getByRole('button', { name: /Resend verification email to Luis/ }));

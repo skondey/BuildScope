@@ -4,14 +4,25 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Info, Search } from 'lucide-react';
 import type { AdminOverview, AdminService, AdminUser } from '../lib/admin';
 import type { AuthApi, SessionUser } from '../lib/auth';
+import type { AdminSection } from '../lib/routes';
+import { AdminAudit } from './AdminAudit';
+import { AdminPrices } from './AdminPrices';
+import { AdminSources } from './AdminSources';
 import { ConfirmDialog } from './ConfirmDialog';
 import { TopBar } from './TopBar';
 
-interface Props { admin: AdminService; auth: AuthApi; user: SessionUser; onHome: () => void; onSignOut: () => void }
+interface Props { admin: AdminService; auth: AuthApi; user: SessionUser; section: AdminSection; onSection: (section: AdminSection) => void; onHome: () => void; onSignOut: () => void }
+const TABS: Array<[AdminSection, string]> = [['users', 'People and access'], ['sources', 'Retailer sources'], ['prices', 'Price review'], ['audit', 'Audit trail']];
+const HEADINGS: Record<AdminSection, [string, string]> = {
+  users: ['People and access', 'See who has an account and choose who can manage it. Projects stay private to the person who made them.'],
+  sources: ['Retailer sources', 'The directory of stores and merchants shown to visitors. Keep each source accurate and say honestly whether a connection exists.'],
+  prices: ['Price review', 'Check prices found by the online search before they stay in the shared list.'],
+  audit: ['Audit trail', 'Who changed admin access, retailer sources or price reviews, newest first. Entries cannot be edited or removed.'],
+};
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString([], { dateStyle: 'medium' }) : 'Never');
 const label = (u: AdminUser) => u.name || u.email;
 
-export function AdminScreen({ admin, auth, user, onHome, onSignOut }: Props) {
+export function AdminScreen({ admin, auth, user, section, onSection, onHome, onSignOut }: Props) {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -33,7 +44,7 @@ export function AdminScreen({ admin, auth, user, onHome, onSignOut }: Props) {
       setOverview(numbers); setUsers(page.users); setTotal(page.total);
     } catch (e) { if (mine === request.current) setError((e as Error).message); }
   }, [admin, search]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (section === 'users') void load(); }, [load, section]);
 
   const more = async () => {
     const mine = request.current;
@@ -67,9 +78,16 @@ export function AdminScreen({ admin, auth, user, onHome, onSignOut }: Props) {
       <TopBar user={user} onSignOut={onSignOut} onHome={onHome} />
       <main id="main" className="projects-main" tabIndex={-1}>
         <div className="page-heading">
-          <div><h1>People and access</h1><p className="muted">See who has an account and choose who can manage it. Projects stay private to the person who made them.</p></div>
+          <div><h1>{HEADINGS[section][0]}</h1><p className="muted">{HEADINGS[section][1]}</p></div>
           <button className="button secondary" onClick={onHome}><ArrowLeft size={16} aria-hidden="true" />My projects</button>
         </div>
+        <nav className="tab-strip" aria-label="Admin sections">
+          {TABS.map(([id, label]) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined} onClick={() => onSection(id)}>{label}</button>)}
+        </nav>
+        {section === 'sources' && <AdminSources admin={admin} />}
+        {section === 'prices' && <AdminPrices admin={admin} />}
+        {section === 'audit' && <AdminAudit admin={admin} />}
+        {section === 'users' && <>
         {overview && <dl className="figures">{figures.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value.toLocaleString()}</dd></div>)}</dl>}
         <form className="project-tools" role="search" onSubmit={submit}>
           <label className="search-box"><Search size={16} aria-hidden="true" /><span className="sr-only">Search people by name or email</span><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search by name or email" maxLength={120} /></label>
@@ -105,6 +123,7 @@ export function AdminScreen({ admin, auth, user, onHome, onSignOut }: Props) {
             <div className="table-foot"><span className="muted small">Showing {users.length} of {total}</span>{users.length < total && <button className="button secondary" onClick={() => void more()} disabled={busy}>Show more</button>}</div>
           </section>
         )}
+        </>}
       </main>
       {change && (
         <ConfirmDialog tone={change.admin ? 'danger' : 'primary'} title={change.admin ? `Remove admin access from ${label(change)}?` : `Make ${label(change)} an admin?`} confirmLabel={change.admin ? 'Remove admin' : 'Make admin'} busy={busy} error={changeError} onConfirm={() => void confirmChange()} onCancel={() => setChange(null)}>

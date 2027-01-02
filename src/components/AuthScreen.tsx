@@ -11,10 +11,10 @@ import { Logo } from './Logo';
 type View = 'login' | 'signup' | 'forgot' | 'forgot-done' | 'verify' | 'reset' | 'reset-done';
 type Errors = Partial<Record<'name' | 'email' | 'password' | 'confirm', string>>;
 
-interface Props { auth: AuthApi; recovery?: boolean; notice?: string; demo?: boolean; onRecoveryDone?: () => void }
+interface Props { auth: AuthApi; recovery?: boolean; notice?: string; demo?: boolean; initialView?: 'login' | 'signup'; onHome?: () => void; onRecoveryDone?: () => void }
 
-export function AuthScreen({ auth, recovery = false, notice, demo = false, onRecoveryDone }: Props) {
-  const [view, setView] = useState<View>(recovery ? 'reset' : 'login');
+export function AuthScreen({ auth, recovery = false, notice, demo = false, initialView = 'login', onHome, onRecoveryDone }: Props) {
+  const [view, setView] = useState<View>(recovery ? 'reset' : initialView);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -77,6 +77,7 @@ export function AuthScreen({ auth, recovery = false, notice, demo = false, onRec
       <main className="auth-main" id="main">
         <div className="auth-card">
           <div className="auth-mobile-logo"><Logo size={40} /></div>
+          {onHome && <a className="link-button with-icon auth-home" href="/" onClick={(e) => { e.preventDefault(); onHome(); }}><ArrowLeft size={16} aria-hidden="true" />Back to home</a>}
           {notice && view === 'login' && <p className="auth-notice" role="status"><Info size={16} aria-hidden="true" /><span>{notice}</span></p>}
 
           {view === 'login' && <><h1 ref={heading} tabIndex={-1}>Welcome back</h1><p className="muted auth-sub">Your next build starts where you left off.</p></>}

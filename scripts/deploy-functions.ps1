@@ -1,4 +1,4 @@
-# Deploys the two edge functions to your Supabase project and uploads their secrets.
+# Deploys the three edge functions to your Supabase project and uploads their secrets.
 # Run from the project folder:  powershell -ExecutionPolicy Bypass -File scripts\deploy-functions.ps1
 # Needs: supabase/functions/.env filled in (copy .env.example). No key is typed here or printed.
 param([string]$ProjectRef = '')
@@ -34,4 +34,5 @@ npx supabase secrets set --env-file supabase\functions\.env --project-ref $Proje
 Write-Output '4/4 Deploying functions...'
 npx supabase functions deploy search-prices --project-ref $ProjectRef
 npx supabase functions deploy read-plan --project-ref $ProjectRef
+npx supabase functions deploy process-avatar --project-ref $ProjectRef
 Write-Output 'Done. Open the app, build a project, and use "Find prices online" on the Prices step.'

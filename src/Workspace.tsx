@@ -40,7 +40,7 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
 export function Workspace({ repo, ai, user, initial, onBack, onSignOut }: Props) {
   const d = initial.draft;
-  const startStep = !d.project.country ? STEP.about : d.quantities.length ? STEP.materials : STEP.questions;
+  const startStep = !d.project.country || (d.project.name === 'Untitled project' && !d.quantities.length) ? STEP.about : d.quantities.length ? STEP.materials : STEP.questions;
   const [step, setStep] = useState<number>(startStep);
   const [maxStep, setMaxStep] = useState<number>(startStep);
   const [project, setProject] = useState<Project>(d.project);
